@@ -46,10 +46,10 @@ const at = (base: Date, hm: string, addDay = 0) => {
 
 export function nextPrayer(t: Timings, now: Date) {
   for (let i = 0; i < PRAYERS.length; i++) {
-    const d = at(now, t[PRAYERS[i]]);
+    const d = at(now, t[PRAYERS[i]!]);
     if (d > now) {
-      const prev = i === 0 ? at(now, t.Isha, -1) : at(now, t[PRAYERS[i - 1]]);
-      return { name: PRAYERS[i], at: d, prev };
+      const prev = i === 0 ? at(now, t.Isha, -1) : at(now, t[PRAYERS[i - 1]!]);
+      return { name: PRAYERS[i]!, at: d, prev };
     }
   }
   return { name: "Fajr" as const, at: at(now, t.Fajr, 1), prev: at(now, t.Isha) };

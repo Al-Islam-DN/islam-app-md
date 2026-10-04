@@ -46,7 +46,7 @@ function Index() {
     setCount(Number(localStorage.getItem("tasbih") ?? 0));
     const load = (lat: number, lng: number, label: string) =>
       loadMonth(lat, lng)
-        .then((days) => { setToday(days[new Date().getDate() - 1]); setPlace(label); })
+        .then((days) => { setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
         .catch(() => setPlace("Could not load prayer times"));
     if (navigator.geolocation)
       navigator.geolocation.getCurrentPosition(
