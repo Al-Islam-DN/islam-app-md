@@ -40,7 +40,7 @@ const at = (base: Date, hm: string, addDay = 0) => {
   const [h, m] = hm.split(":").map(Number);
   const d = new Date(base);
   d.setDate(d.getDate() + addDay);
-  d.setHours(h, m, 0, 0);
+  d.setHours(h ?? 0, m ?? 0, 0, 0);
   return d;
 };
 
