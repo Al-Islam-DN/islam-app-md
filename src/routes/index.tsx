@@ -1,14 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { MUAZZINS, PRAYERS, nextPrayer, playBeeps, type MuazzinId, type Timings } from "@/lib/athan";
+import { BookOpen, Clock, Settings, Bell, RotateCcw } from "lucide-react";
+import { MUAZZINS, PRAYERS, loadMonth, nextPrayer, playBeeps, type DayData, type MuazzinId } from "@/lib/athan";
+import { QuranTab } from "@/components/QuranTab";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Athan – Prayer Times & Call to Prayer" },
-      { name: "description", content: "Live prayer countdown with pre-Athan beeps and your chosen Muazzin." },
-      { property: "og:title", content: "Athan – Prayer Times & Call to Prayer" },
-      { property: "og:description", content: "Live prayer countdown with pre-Athan beeps and your chosen Muazzin." },
+      { title: "Noor – Athan & Quran" },
+      { name: "description", content: "Prayer times, Athan alerts with pre-Athan beeps, Quran streaming and Tasbih counter." },
+      { property: "og:title", content: "Noor – Athan & Quran" },
+      { property: "og:description", content: "Prayer times, Athan alerts, Quran streaming and Tasbih counter." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -19,16 +21,21 @@ export const Route = createFileRoute("/")({
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  return `${h > 0 ? h + ":" : ""}${String(m).padStart(h > 0 ? 2 : 1, "0")}:${String(sec).padStart(2, "0")}`;
+  return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
+type Tab = "prayer" | "quran" | "settings";
+
 function Index() {
-  const [timings, setTimings] = useState<Timings | null>(null);
+  const [tab, setTab] = useState<Tab>("prayer");
+  const [today, setToday] = useState<DayData | null>(null);
   const [place, setPlace] = useState("Locating…");
   const [muazzin, setMuazzin] = useState<MuazzinId>("makkah");
   const [enabled, setEnabled] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [count, setCount] = useState(0);
+  const [pulse, setPulse] = useState(0);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fired = useRef(new Set<string>());
@@ -36,35 +43,36 @@ function Index() {
   useEffect(() => {
     const saved = localStorage.getItem("muazzin") as MuazzinId | null;
     if (saved && MUAZZINS.some((m) => m.id === saved)) setMuazzin(saved);
+    setCount(Number(localStorage.getItem("tasbih") ?? 0));
     const load = (lat: number, lng: number, label: string) =>
-      fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=4`)
-        .then((r) => r.json())
-        .then((j) => { setTimings(j.data.timings); setPlace(label); })
+      loadMonth(lat, lng)
+        .then((days) => { setToday(days[new Date().getDate() - 1]); setPlace(label); })
         .catch(() => setPlace("Could not load prayer times"));
-    navigator.geolocation?.getCurrentPosition(
-      (p) => load(p.coords.latitude, p.coords.longitude, "Your location"),
-      () => load(21.4225, 39.8262, "Makkah (default)"),
-    );
+    if (navigator.geolocation)
+      navigator.geolocation.getCurrentPosition(
+        (p) => load(p.coords.latitude, p.coords.longitude, "Your location"),
+        () => load(30.0444, 31.2357, "Cairo, Egypt (default)"),
+      );
+    else load(30.0444, 31.2357, "Cairo, Egypt (default)");
     const id = setInterval(() => setNow(new Date()), 250);
     return () => clearInterval(id);
   }, []);
 
   const startAthan = (name: string) => {
-    const url = MUAZZINS.find((m) => m.id === muazzin)!.url;
     audioRef.current?.pause();
-    const a = new Audio(url);
+    const a = new Audio(MUAZZINS.find((m) => m.id === muazzin)!.url);
     audioRef.current = a;
     a.play().catch(() => {});
     a.onended = () => setPlaying(null);
     setPlaying(name);
     if ("Notification" in window && Notification.permission === "granted")
-      new Notification(`Time for ${name}`, { body: "Athan playing…" });
+      new Notification(`Time for ${name}`, { body: "Athan is playing…" });
   };
-
   const stop = () => { audioRef.current?.pause(); setPlaying(null); };
 
-  const next = timings && now ? nextPrayer(timings, now) : null;
+  const next = today && now ? nextPrayer(today.timings, now) : null;
   const remaining = next && now ? next.at.getTime() - now.getTime() : 0;
+  const progress = next ? 1 - remaining / (next.at.getTime() - next.prev.getTime()) : 0;
 
   useEffect(() => {
     if (!next || !enabled || !ctxRef.current) return;
@@ -85,76 +93,134 @@ function Index() {
     if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
     setEnabled(true);
   };
-
   const test = () => {
     if (!ctxRef.current) return;
     playBeeps(ctxRef.current);
     setTimeout(() => startAthan("Test"), 1500);
   };
+  const tap = () => {
+    const c = count + 1;
+    setCount(c); setPulse((p) => p + 1);
+    localStorage.setItem("tasbih", String(c));
+    navigator.vibrate?.(15);
+  };
+
+  const R = 110, C = 2 * Math.PI * R;
+
+  const EnableCard = !enabled && (
+    <section className="rounded-2xl border border-primary/40 bg-secondary p-5">
+      <h2 className="flex items-center gap-2 font-display text-2xl"><Bell size={20} className="text-primary" /> Enable Audio & Background Alerts</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Your browser must unlock sound before it can play the warning beeps and the Athan. Keep the app open (a background tab is fine) for alerts to play on time.
+      </p>
+      <button onClick={enable} className="mt-4 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground hover:opacity-90">
+        Enable Audio & Background Alerts
+      </button>
+    </section>
+  );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-5 py-12">
-      <header className="text-center">
-        <p className="font-display text-3xl text-primary">الأذان</p>
-        <h1 className="font-display text-4xl">Athan</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{place}</p>
+    <div className="mx-auto min-h-screen max-w-md px-4 pb-28 pt-8">
+      <header className="mb-6 text-center">
+        <p className="font-display text-4xl text-primary">نور</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+          {tab === "prayer" ? "Prayer Times" : tab === "quran" ? "Quran Player" : "Settings"}
+        </p>
       </header>
 
-      <section className="glow rounded-2xl border bg-card p-8 text-center">
-        <p className="text-sm uppercase tracking-widest text-muted-foreground">Next prayer</p>
-        <p className="font-display mt-2 text-4xl text-primary">{next?.name ?? "—"}</p>
-        <p className="mt-3 font-mono text-6xl tabular-nums">{next ? fmt(remaining) : "--:--"}</p>
-      </section>
+      {tab === "prayer" && (
+        <div className="flex flex-col gap-5">
+          <div className="text-center text-sm">
+            <p>{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+            <p className="font-display text-lg text-primary">{today?.hijri ?? "…"}</p>
+            <p className="text-xs text-muted-foreground">{place}</p>
+          </div>
 
-      {!enabled ? (
-        <section className="rounded-2xl border bg-secondary p-6">
-          <h2 className="font-display text-2xl">Enable Notifications & Sound</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Your browser needs permission before it can play the warning beeps and the Athan automatically.
-            Keep this page open (it can be in a background tab) so the call to prayer plays on time.
-          </p>
-          <button onClick={enable} className="mt-4 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground hover:opacity-90">
-            Enable Notifications & Sound
-          </button>
-        </section>
-      ) : (
-        <p className="text-center text-sm text-primary">✓ Sound & notifications enabled</p>
+          <div className="relative mx-auto grid h-64 w-64 place-items-center">
+            <svg className="absolute inset-0 -rotate-90" viewBox="0 0 256 256">
+              <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-secondary)" strokeWidth="10" />
+              <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-primary)" strokeWidth="10" strokeLinecap="round"
+                strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, Math.max(0, progress)))} />
+            </svg>
+            <div className="text-center">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">Next</p>
+              <p className="font-display text-3xl text-primary">{next?.name ?? "—"}</p>
+              <p className="font-mono text-3xl tabular-nums">{next ? fmt(remaining) : "--:--:--"}</p>
+            </div>
+          </div>
+
+          {EnableCard}
+
+          {today && (
+            <ul className="divide-y rounded-2xl border bg-card">
+              {PRAYERS.map((p) => (
+                <li key={p} className={`flex justify-between px-5 py-3 ${next?.name === p ? "bg-accent font-semibold text-primary" : ""}`}>
+                  <span>{p}</span><span className="tabular-nums">{today.timings[p]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <section className="rounded-2xl border bg-card p-5 text-center">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-xl">Tasbih</h3>
+              <button onClick={() => { setCount(0); localStorage.setItem("tasbih", "0"); }}
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"><RotateCcw size={14} /> Reset</button>
+            </div>
+            <button key={pulse} onClick={tap}
+              className="glow mx-auto mt-4 grid h-40 w-40 animate-scale-in place-items-center rounded-full border-4 border-primary bg-secondary active:scale-95">
+              <span className="font-mono text-5xl tabular-nums text-primary">{count}</span>
+            </button>
+            <p className="mt-3 text-xs text-muted-foreground">Tap to count</p>
+          </section>
+        </div>
       )}
 
-      <section className="rounded-2xl border bg-card p-6">
-        <label className="text-sm text-muted-foreground" htmlFor="muazzin">Muazzin</label>
-        <select
-          id="muazzin"
-          value={muazzin}
-          onChange={(e) => { setMuazzin(e.target.value as MuazzinId); localStorage.setItem("muazzin", e.target.value); }}
-          className="mt-2 w-full rounded-xl border bg-secondary p-3 text-foreground"
-        >
-          {MUAZZINS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-        </select>
-        <button disabled={!enabled} onClick={test} className="mt-3 w-full rounded-xl border py-2 text-sm hover:bg-accent disabled:opacity-40">
-          Test beeps + Athan
-        </button>
-      </section>
+      {tab === "quran" && <QuranTab />}
 
-      {timings && (
-        <ul className="divide-y rounded-2xl border bg-card">
-          {PRAYERS.map((p) => (
-            <li key={p} className={`flex justify-between px-6 py-3 ${next?.name === p ? "text-primary" : ""}`}>
-              <span>{p}</span><span className="tabular-nums">{timings[p]}</span>
-            </li>
+      {tab === "settings" && (
+        <div className="flex flex-col gap-5">
+          {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-2xl">Muazzin</h2>
+            <div role="radiogroup" className="mt-3 flex flex-col gap-2">
+              {MUAZZINS.map((m) => (
+                <label key={m.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${muazzin === m.id ? "border-primary bg-accent" : ""}`}>
+                  <input type="radio" name="muazzin" checked={muazzin === m.id} className="accent-primary"
+                    onChange={() => { setMuazzin(m.id); localStorage.setItem("muazzin", m.id); }} />
+                  <span className="text-sm">{m.label}</span>
+                </label>
+              ))}
+            </div>
+            <button disabled={!enabled} onClick={test} className="mt-4 w-full rounded-xl border py-2 text-sm hover:bg-accent disabled:opacity-40">
+              Test beeps + Athan
+            </button>
+          </section>
+          <p className="text-center text-xs text-muted-foreground">10 seconds before each prayer you'll hear 3 warning beeps, then the Athan.</p>
+        </div>
+      )}
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
+        <div className="mx-auto grid max-w-md grid-cols-3">
+          {([["prayer", "Prayer Times", Clock], ["quran", "Quran", BookOpen], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+            <button key={id} onClick={() => setTab(id)}
+              className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
+              <Icon size={22} />{label}
+            </button>
           ))}
-        </ul>
-      )}
+        </div>
+      </nav>
 
       {playing && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-background/95 p-6 text-center backdrop-blur">
-          <p className="font-display text-5xl text-primary">Time for {playing}</p>
-          <p className="text-lg text-muted-foreground">Athan playing…</p>
-          <button onClick={stop} className="glow rounded-full bg-primary px-12 py-6 text-2xl font-bold text-primary-foreground">
-            Stop
+        <div className="fixed inset-0 z-50 flex animate-fade-in flex-col items-center justify-center gap-6 bg-background/95 p-6 text-center backdrop-blur">
+          <p className="font-display text-6xl text-primary">الله أكبر</p>
+          <p className="font-display text-4xl">Time for {playing}</p>
+          <p className="text-lg text-muted-foreground">Athan is playing…</p>
+          <button onClick={stop} className="glow rounded-full bg-primary px-10 py-5 text-xl font-bold text-primary-foreground">
+            Dismiss / Stop Athan
           </button>
         </div>
       )}
-    </main>
+    </div>
   );
 }
