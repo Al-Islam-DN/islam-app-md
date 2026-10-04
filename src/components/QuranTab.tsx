@@ -80,7 +80,7 @@ export function QuranTab() {
       </ul>
 
       {current != null && (
-        <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-md animate-slide-in-up px-3">
+        <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-md animate-in slide-in-from-bottom px-3">
           <div className="glow rounded-2xl border bg-card p-4">
             <div className="flex items-center gap-3">
               <button onClick={toggle} className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground">
