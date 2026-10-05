@@ -38,6 +38,18 @@ export const surahUrl = (r: ReciterId, n: number) =>
 
 export const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 export type Timings = Record<(typeof PRAYERS)[number], string>;
+export type Prayer = (typeof PRAYERS)[number];
+
+/** Shift each prayer time by a per-prayer minute offset. */
+export function applyOffsets(t: Timings, off: Partial<Record<Prayer, number>>): Timings {
+  const out = { ...t };
+  for (const p of PRAYERS) {
+    const [h, m] = t[p].split(":").map(Number);
+    const total = ((((h ?? 0) * 60 + (m ?? 0) + (off[p] ?? 0)) % 1440) + 1440) % 1440;
+    out[p] = `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  }
+  return out;
+}
 
 /** Three short 800Hz beeps, 0.5s apart, synthesized locally. */
 export function playBeeps(ctx: AudioContext) {

@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus } from "lucide-react";
 import {
-  MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, loadMonth, nextPrayer, playBeeps,
-  type Alarm, type AthanLength, type DayData, type MuazzinId,
+  MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
+  type Alarm, type AthanLength, type DayData, type MuazzinId, type Prayer,
 } from "@/lib/athan";
 import { QuranTab } from "@/components/QuranTab";
+import { MoreTab } from "@/components/MoreTab";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,7 +28,7 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "quran" | "alarms" | "settings";
+type Tab = "prayer" | "quran" | "alarms" | "more" | "settings";
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
@@ -44,6 +45,11 @@ function Index() {
   const [playing, setPlaying] = useState<{ title: string; sub: string } | null>(null);
   const [count, setCount] = useState(0);
   const [pulse, setPulse] = useState(0);
+  const [offsets, setOffsets] = useState<Partial<Record<Prayer, number>>>({});
+  const [prayerOn, setPrayerOn] = useState<Partial<Record<Prayer, boolean>>>({});
+  const [volume, setVolume] = useState(1);
+  const [beepsOn, setBeepsOn] = useState(true);
+  const [display, setDisplay] = useState(false);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const beepLoop = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -56,6 +62,10 @@ function Index() {
     if (localStorage.getItem("athanLength") === "short") setLength("short");
     try { setAlarms(JSON.parse(localStorage.getItem("alarms") ?? "[]")); } catch { /* ignore */ }
     setCount(Number(localStorage.getItem("tasbih") ?? 0));
+    try { setOffsets(JSON.parse(localStorage.getItem("offsets") ?? "{}")); } catch { /* ignore */ }
+    try { setPrayerOn(JSON.parse(localStorage.getItem("prayerOn") ?? "{}")); } catch { /* ignore */ }
+    setVolume(Number(localStorage.getItem("athanVolume") ?? 1));
+    setBeepsOn(localStorage.getItem("beepsOn") !== "false");
     const load = (lat: number, lng: number, label: string) =>
       loadMonth(lat, lng)
         .then((days) => { setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
@@ -88,6 +98,7 @@ function Index() {
     stop();
     const a = new Audio(MUAZZINS.find((m) => m.id === muazzin)!.url);
     audioRef.current = a;
+    a.volume = volume;
     a.play().catch(() => {});
     a.onended = () => setPlaying(null);
     if (length === "short") shortTimer.current = setTimeout(stop, SHORT_ATHAN_SECONDS * 1000);
@@ -106,14 +117,15 @@ function Index() {
     notify(title, "Alarm ringing");
   };
 
-  const next = today && now ? nextPrayer(today.timings, now) : null;
+  const times = today ? applyOffsets(today.timings, offsets) : null;
+  const next = times && now ? nextPrayer(times, now) : null;
   const remaining = next && now ? next.at.getTime() - now.getTime() : 0;
   const progress = next ? 1 - remaining / (next.at.getTime() - next.prev.getTime()) : 0;
 
   useEffect(() => {
-    if (!next || !enabled || !ctxRef.current) return;
+    if (!next || !enabled || !ctxRef.current || prayerOn[next.name] === false) return;
     const key = `${next.name}-${next.at.getTime()}`;
-    if (remaining <= 10000 && remaining > 8000 && !fired.current.has(key + "b")) {
+    if (beepsOn && remaining <= 10000 && remaining > 8000 && !fired.current.has(key + "b")) {
       fired.current.add(key + "b");
       playBeeps(ctxRef.current);
     }
@@ -203,7 +215,7 @@ function Index() {
             <ul className="divide-y rounded-2xl border bg-card">
               {PRAYERS.map((p) => (
                 <li key={p} className={`flex justify-between px-5 py-3 ${next?.name === p ? "bg-accent font-semibold text-primary" : ""}`}>
-                  <span>{p}</span><span className="tabular-nums">{today.timings[p]}</span>
+                  <span>{p}</span><span className="tabular-nums">{times?.[p]}</span>
                 </li>
               ))}
             </ul>
@@ -253,9 +265,40 @@ function Index() {
               Test beeps + Athan
             </button>
           </section>
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-2xl">Adjust Athan</h2>
+            <label className="mt-3 block text-sm">Volume: {Math.round(volume * 100)}%
+              <input type="range" min={0} max={1} step={0.05} value={volume} className="mt-1 w-full accent-primary"
+                onChange={(e) => { const v = Number(e.target.value); setVolume(v); localStorage.setItem("athanVolume", String(v)); if (audioRef.current) audioRef.current.volume = v; }} />
+            </label>
+            <label className="mt-3 flex items-center justify-between text-sm">Warning beeps before Athan
+              <input type="checkbox" checked={beepsOn} className="h-5 w-5 accent-primary"
+                onChange={(e) => { setBeepsOn(e.target.checked); localStorage.setItem("beepsOn", String(e.target.checked)); }} />
+            </label>
+            <p className="mt-4 text-xs text-muted-foreground">Per prayer: turn the Athan on/off and shift the time in minutes.</p>
+            <ul className="mt-2 divide-y">
+              {PRAYERS.map((p) => {
+                const o = offsets[p] ?? 0, on = prayerOn[p] !== false;
+                const setO = (v: number) => { const n = { ...offsets, [p]: Math.max(-60, Math.min(60, v)) }; setOffsets(n); localStorage.setItem("offsets", JSON.stringify(n)); };
+                return (
+                  <li key={p} className="flex items-center gap-2 py-2">
+                    <input type="checkbox" aria-label={`${p} Athan`} checked={on} className="h-5 w-5 accent-primary"
+                      onChange={(e) => { const n = { ...prayerOn, [p]: e.target.checked }; setPrayerOn(n); localStorage.setItem("prayerOn", JSON.stringify(n)); }} />
+                    <span className="flex-1 text-sm">{p} <span className="text-xs text-muted-foreground">{times?.[p]}</span></span>
+                    <button aria-label={`${p} earlier`} onClick={() => setO(o - 1)} className="rounded-lg border p-1"><Minus size={14} /></button>
+                    <span className="w-12 text-center font-mono text-sm tabular-nums">{o > 0 ? `+${o}` : o}m</span>
+                    <button aria-label={`${p} later`} onClick={() => setO(o + 1)} className="rounded-lg border p-1"><Plus size={14} /></button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
           <p className="text-center text-xs text-muted-foreground">10 seconds before each prayer you'll hear 3 warning beeps, then the Athan.</p>
         </div>
       )}
+
+      {tab === "more" && <MoreTab onDisplay={() => setDisplay(true)} />}
+
 
       {tab === "alarms" && (
         <div className="flex flex-col gap-5">
@@ -304,8 +347,8 @@ function Index() {
       )}
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["alarms", "Alarms", AlarmClock], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
               <Icon size={22} />{label}
@@ -313,6 +356,30 @@ function Index() {
           ))}
         </div>
       </nav>
+
+      {display && (
+        <div className="fixed inset-0 z-[45] flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-6 text-center">
+          <button aria-label="Close display" onClick={() => setDisplay(false)} className="absolute right-4 top-4 text-muted-foreground hover:text-primary"><X size={28} /></button>
+          <p className="font-display text-5xl text-primary">نور</p>
+          <p className="font-mono text-7xl tabular-nums sm:text-8xl">{now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
+          <p className="text-sm text-muted-foreground">{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · {today?.hijri}</p>
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Next · {next?.name ?? "—"}</p>
+            <p className="font-mono text-4xl tabular-nums text-primary">{next ? fmt(remaining) : "--:--:--"}</p>
+          </div>
+          {times && (
+            <div className="grid w-full max-w-2xl grid-cols-5 gap-2">
+              {PRAYERS.map((p) => (
+                <div key={p} className={`rounded-2xl border p-3 ${next?.name === p ? "border-primary bg-accent text-primary" : "bg-card"}`}>
+                  <p className="text-xs sm:text-sm">{p}</p>
+                  <p className="font-mono text-lg tabular-nums sm:text-2xl">{times[p]}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
 
       {playing && (
         <div className="fixed inset-0 z-50 flex animate-fade-in flex-col items-center justify-center gap-6 bg-background/95 p-6 text-center backdrop-blur">
