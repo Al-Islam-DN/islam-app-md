@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Clock, Settings, Bell, RotateCcw } from "lucide-react";
-import { MUAZZINS, PRAYERS, loadMonth, nextPrayer, playBeeps, type DayData, type MuazzinId } from "@/lib/athan";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2 } from "lucide-react";
+import {
+  MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, loadMonth, nextPrayer, playBeeps,
+  type Alarm, type AthanLength, type DayData, type MuazzinId,
+} from "@/lib/athan";
 import { QuranTab } from "@/components/QuranTab";
 
 export const Route = createFileRoute("/")({
@@ -24,25 +27,34 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "quran" | "settings";
+type Tab = "prayer" | "quran" | "alarms" | "settings";
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
   const [today, setToday] = useState<DayData | null>(null);
   const [place, setPlace] = useState("Locating…");
   const [muazzin, setMuazzin] = useState<MuazzinId>("makkah");
+  const [length, setLength] = useState<AthanLength>("long");
+  const [alarms, setAlarms] = useState<Alarm[]>([]);
+  const [newTime, setNewTime] = useState("05:00");
+  const [newLabel, setNewLabel] = useState("");
+  const [newSound, setNewSound] = useState<Alarm["sound"]>("beeps");
   const [enabled, setEnabled] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<{ title: string; sub: string } | null>(null);
   const [count, setCount] = useState(0);
   const [pulse, setPulse] = useState(0);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const beepLoop = useRef<ReturnType<typeof setInterval> | null>(null);
+  const shortTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fired = useRef(new Set<string>());
 
   useEffect(() => {
     const saved = localStorage.getItem("muazzin") as MuazzinId | null;
     if (saved && MUAZZINS.some((m) => m.id === saved)) setMuazzin(saved);
+    if (localStorage.getItem("athanLength") === "short") setLength("short");
+    try { setAlarms(JSON.parse(localStorage.getItem("alarms") ?? "[]")); } catch { /* ignore */ }
     setCount(Number(localStorage.getItem("tasbih") ?? 0));
     const load = (lat: number, lng: number, label: string) =>
       loadMonth(lat, lng)
@@ -58,17 +70,41 @@ function Index() {
     return () => clearInterval(id);
   }, []);
 
-  const startAthan = (name: string) => {
+  const saveAlarms = (a: Alarm[]) => { setAlarms(a); localStorage.setItem("alarms", JSON.stringify(a)); };
+
+  const notify = (title: string, body: string) => {
+    if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+  };
+
+  const stop = () => {
     audioRef.current?.pause();
+    if (beepLoop.current) clearInterval(beepLoop.current);
+    if (shortTimer.current) clearTimeout(shortTimer.current);
+    beepLoop.current = null;
+    setPlaying(null);
+  };
+
+  const startAthan = (name: string, title = `Time for ${name}`) => {
+    stop();
     const a = new Audio(MUAZZINS.find((m) => m.id === muazzin)!.url);
     audioRef.current = a;
     a.play().catch(() => {});
     a.onended = () => setPlaying(null);
-    setPlaying(name);
-    if ("Notification" in window && Notification.permission === "granted")
-      new Notification(`Time for ${name}`, { body: "Athan is playing…" });
+    if (length === "short") shortTimer.current = setTimeout(stop, SHORT_ATHAN_SECONDS * 1000);
+    setPlaying({ title, sub: `${length === "short" ? "Short" : "Full"} Athan playing…` });
+    notify(title, "Athan is playing…");
   };
-  const stop = () => { audioRef.current?.pause(); setPlaying(null); };
+
+  const ringAlarm = (al: Alarm) => {
+    const title = al.label || `Alarm ${al.time}`;
+    if (al.sound === "athan") return startAthan(title, title);
+    stop();
+    const ring = () => ctxRef.current && playBeeps(ctxRef.current);
+    ring();
+    beepLoop.current = setInterval(ring, 2500);
+    setPlaying({ title, sub: `Alarm · ${al.time}` });
+    notify(title, "Alarm ringing");
+  };
 
   const next = today && now ? nextPrayer(today.timings, now) : null;
   const remaining = next && now ? next.at.getTime() - now.getTime() : 0;
