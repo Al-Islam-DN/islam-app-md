@@ -1,15 +1,37 @@
+const A = (n: number) => `https://www.islamcan.com/audio/adhan/azan${n}.mp3`;
 export const MUAZZINS = [
-  { id: "makkah", label: "Masjid al-Haram (Makkah – Sheikh Ali Mulla)", url: "https://www.islamcan.com/audio/adhan/azan2.mp3" },
-  { id: "madinah", label: "Al-Masjid an-Nabawi (Madinah)", url: "https://www.islamcan.com/audio/adhan/azan3.mp3" },
-  { id: "aqsa", label: "Al-Aqsa Mosque (Jerusalem)", url: "https://www.islamcan.com/audio/adhan/azan6.mp3" },
-  { id: "alafasy", label: "Sheikh Mishary Rashid Alafasy", url: "https://www.islamcan.com/audio/adhan/azan1.mp3" },
+  { id: "makkah", label: "Masjid al-Haram (Makkah – Sheikh Ali Mulla)", url: A(2) },
+  { id: "madinah", label: "Al-Masjid an-Nabawi (Madinah)", url: A(3) },
+  { id: "aqsa", label: "Al-Aqsa Mosque (Jerusalem)", url: A(6) },
+  { id: "alafasy", label: "Sheikh Mishary Rashid Alafasy", url: A(1) },
+  { id: "v4", label: "Traditional Athan – Voice 5", url: A(4) },
+  { id: "v5", label: "Traditional Athan – Voice 6", url: A(5) },
+  { id: "v7", label: "Traditional Athan – Voice 7", url: A(7) },
+  { id: "v8", label: "Traditional Athan – Voice 8", url: A(8) },
+  { id: "v9", label: "Traditional Athan – Voice 9", url: A(9) },
+  { id: "v10", label: "Traditional Athan – Voice 10", url: A(10) },
 ] as const;
 export type MuazzinId = (typeof MUAZZINS)[number]["id"];
+export type AthanLength = "short" | "long";
+/** Short athan plays the opening takbir section only. */
+export const SHORT_ATHAN_SECONDS = 30;
 
+const M = (p: string) => `https://server${p}/`;
 export const RECITERS = [
-  { id: "afs", label: "Mishary Rashid Alafasy", base: "https://server8.mp3quran.net/afs/" },
-  { id: "yasser", label: "Yasser Al-Dosari", base: "https://server11.mp3quran.net/yasser/" },
+  { id: "maher", label: "Maher Al-Muaiqly (Makkah)", base: M("12.mp3quran.net/maher") },
+  { id: "sds", label: "Abdul Rahman Al-Sudais (Makkah)", base: M("11.mp3quran.net/sds") },
+  { id: "shur", label: "Saud Al-Shuraim (Makkah)", base: M("7.mp3quran.net/shur") },
+  { id: "yasser", label: "Yasser Al-Dosari (Makkah)", base: M("11.mp3quran.net/yasser") },
+  { id: "balilah", label: "Bandar Baleela (Makkah)", base: M("6.mp3quran.net/balilah") },
+  { id: "jhn", label: "Abdullah Al-Juhany (Makkah)", base: M("13.mp3quran.net/jhn") },
+  { id: "jleel", label: "Khalid Al-Jaleel", base: M("10.mp3quran.net/jleel") },
+  { id: "a_jbr", label: "Ali Jaber (Makkah)", base: M("11.mp3quran.net/a_jbr") },
+  { id: "afs", label: "Mishary Rashid Alafasy", base: M("8.mp3quran.net/afs") },
+  { id: "s_gmd", label: "Saad Al-Ghamdi", base: M("7.mp3quran.net/s_gmd") },
+  { id: "shatri", label: "Abu Bakr Al-Shatri", base: M("11.mp3quran.net/shatri") },
 ] as const;
+
+export type Alarm = { id: string; time: string; label: string; on: boolean; sound: "beeps" | "athan" };
 export type ReciterId = (typeof RECITERS)[number]["id"];
 export const surahUrl = (r: ReciterId, n: number) =>
   RECITERS.find((x) => x.id === r)!.base + String(n).padStart(3, "0") + ".mp3";
