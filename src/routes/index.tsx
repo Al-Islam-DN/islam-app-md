@@ -172,7 +172,7 @@ function Index() {
       <header className="mb-6 text-center">
         <p className="font-display text-4xl text-primary">نور</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {tab === "prayer" ? "Prayer Times" : tab === "quran" ? "Quran Player" : "Settings"}
+          {{ prayer: "Prayer Times", quran: "Quran Player", alarms: "Alarms", settings: "Settings" }[tab]}
         </p>
       </header>
 
@@ -240,6 +240,15 @@ function Index() {
                 </label>
               ))}
             </div>
+            <h3 className="mt-5 font-display text-xl">Athan length</h3>
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border p-1">
+              {(["short", "long"] as const).map((l) => (
+                <button key={l} onClick={() => { setLength(l); localStorage.setItem("athanLength", l); }}
+                  className={`rounded-lg py-2 text-sm font-semibold ${length === l ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                  {l === "short" ? `Short (${SHORT_ATHAN_SECONDS}s)` : "Long (full)"}
+                </button>
+              ))}
+            </div>
             <button disabled={!enabled} onClick={test} className="mt-4 w-full rounded-xl border py-2 text-sm hover:bg-accent disabled:opacity-40">
               Test beeps + Athan
             </button>
@@ -248,9 +257,55 @@ function Index() {
         </div>
       )}
 
+      {tab === "alarms" && (
+        <div className="flex flex-col gap-5">
+          {EnableCard}
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-2xl">New alarm</h2>
+            <div className="mt-3 flex flex-col gap-3">
+              <input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)}
+                className="rounded-xl border bg-secondary px-3 py-3 font-mono text-3xl tabular-nums" />
+              <input placeholder="Label (e.g. Tahajjud)" value={newLabel} onChange={(e) => setNewLabel(e.target.value)}
+                className="rounded-xl border bg-secondary px-3 py-2 text-sm" />
+              <div className="grid grid-cols-2 gap-2 rounded-xl border p-1">
+                {(["beeps", "athan"] as const).map((s) => (
+                  <button key={s} onClick={() => setNewSound(s)}
+                    className={`rounded-lg py-2 text-sm font-semibold ${newSound === s ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                    {s === "beeps" ? "Beeps" : "Athan"}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => { saveAlarms([...alarms, { id: crypto.randomUUID(), time: newTime, label: newLabel.trim(), on: true, sound: newSound }]); setNewLabel(""); }}
+                className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+                <Plus size={18} /> Add alarm
+              </button>
+            </div>
+          </section>
+          {alarms.length > 0 && (
+            <ul className="divide-y rounded-2xl border bg-card">
+              {[...alarms].sort((a, b) => a.time.localeCompare(b.time)).map((al) => (
+                <li key={al.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="flex-1">
+                    <p className={`font-mono text-2xl tabular-nums ${al.on ? "text-primary" : "text-muted-foreground"}`}>{al.time}</p>
+                    <p className="text-xs text-muted-foreground">{al.label || "Alarm"} · {al.sound === "athan" ? "Athan" : "Beeps"}</p>
+                  </div>
+                  <button onClick={() => saveAlarms(alarms.map((x) => x.id === al.id ? { ...x, on: !x.on } : x))}
+                    className={`rounded-full border px-3 py-1 text-xs ${al.on ? "border-primary text-primary" : "text-muted-foreground"}`}>
+                    {al.on ? "On" : "Off"}
+                  </button>
+                  <button aria-label="Delete alarm" onClick={() => saveAlarms(alarms.filter((x) => x.id !== al.id))}
+                    className="text-muted-foreground hover:text-destructive"><Trash2 size={18} /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-center text-xs text-muted-foreground">Alarms ring daily while the app is open.</p>
+        </div>
+      )}
+
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-3">
-          {([["prayer", "Prayer Times", Clock], ["quran", "Quran", BookOpen], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+        <div className="mx-auto grid max-w-md grid-cols-4">
+          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["alarms", "Alarms", AlarmClock], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
               <Icon size={22} />{label}
@@ -262,10 +317,10 @@ function Index() {
       {playing && (
         <div className="fixed inset-0 z-50 flex animate-fade-in flex-col items-center justify-center gap-6 bg-background/95 p-6 text-center backdrop-blur">
           <p className="font-display text-6xl text-primary">الله أكبر</p>
-          <p className="font-display text-4xl">Time for {playing}</p>
-          <p className="text-lg text-muted-foreground">Athan is playing…</p>
+          <p className="font-display text-4xl">{playing.title}</p>
+          <p className="text-lg text-muted-foreground">{playing.sub}</p>
           <button onClick={stop} className="glow rounded-full bg-primary px-10 py-5 text-xl font-bold text-primary-foreground">
-            Dismiss / Stop Athan
+            Dismiss / Stop
           </button>
         </div>
       )}
