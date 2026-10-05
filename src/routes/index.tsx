@@ -123,6 +123,18 @@ function Index() {
     }
   });
 
+  useEffect(() => {
+    if (!now || !enabled) return;
+    const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    for (const al of alarms) {
+      const key = `alarm-${al.id}-${now.toDateString()}-${hm}`;
+      if (al.on && al.time === hm && !fired.current.has(key)) {
+        fired.current.add(key);
+        ringAlarm(al);
+      }
+    }
+  });
+
   const enable = async () => {
     ctxRef.current ??= new AudioContext();
     await ctxRef.current.resume();
