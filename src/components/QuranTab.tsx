@@ -7,7 +7,7 @@ const t = (s: number) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.flo
 
 export function QuranTab() {
   const [surahs, setSurahs] = useState<Surah[]>([]);
-  const [reciter, setReciter] = useState<ReciterId>("afs");
+  const [reciter, setReciter] = useState<ReciterId>("maher");
   const [current, setCurrent] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -54,14 +54,13 @@ export function QuranTab() {
 
   return (
     <div className="flex flex-col gap-4 pb-48">
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-1">
-        {RECITERS.map((r) => (
-          <button key={r.id} onClick={() => setReciter(r.id)}
-            className={`rounded-xl py-2 text-sm font-semibold ${reciter === r.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-            {r.label}
-          </button>
-        ))}
-      </div>
+      <label className="flex flex-col gap-1 rounded-2xl border bg-card p-3 text-xs text-muted-foreground">
+        Reciter
+        <select value={reciter} onChange={(e) => setReciter(e.target.value as ReciterId)}
+          className="rounded-xl border bg-secondary px-3 py-2 text-sm font-semibold text-foreground">
+          {RECITERS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+        </select>
+      </label>
       {!surahs.length && <p className="text-center text-muted-foreground">Loading surahs…</p>}
       <ul className="divide-y rounded-2xl border bg-card">
         {surahs.map((s) => (
