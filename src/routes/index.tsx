@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus } from "lucide-react";
 import {
-  MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, loadMonth, nextPrayer, playBeeps,
-  type Alarm, type AthanLength, type DayData, type MuazzinId,
+  MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
+  type Alarm, type AthanLength, type DayData, type MuazzinId, type Prayer,
 } from "@/lib/athan";
 import { QuranTab } from "@/components/QuranTab";
+import { MoreTab } from "@/components/MoreTab";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,7 +28,7 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "quran" | "alarms" | "settings";
+type Tab = "prayer" | "quran" | "alarms" | "more" | "settings";
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
@@ -44,6 +45,11 @@ function Index() {
   const [playing, setPlaying] = useState<{ title: string; sub: string } | null>(null);
   const [count, setCount] = useState(0);
   const [pulse, setPulse] = useState(0);
+  const [offsets, setOffsets] = useState<Partial<Record<Prayer, number>>>({});
+  const [prayerOn, setPrayerOn] = useState<Partial<Record<Prayer, boolean>>>({});
+  const [volume, setVolume] = useState(1);
+  const [beepsOn, setBeepsOn] = useState(true);
+  const [display, setDisplay] = useState(false);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const beepLoop = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -56,6 +62,10 @@ function Index() {
     if (localStorage.getItem("athanLength") === "short") setLength("short");
     try { setAlarms(JSON.parse(localStorage.getItem("alarms") ?? "[]")); } catch { /* ignore */ }
     setCount(Number(localStorage.getItem("tasbih") ?? 0));
+    try { setOffsets(JSON.parse(localStorage.getItem("offsets") ?? "{}")); } catch { /* ignore */ }
+    try { setPrayerOn(JSON.parse(localStorage.getItem("prayerOn") ?? "{}")); } catch { /* ignore */ }
+    setVolume(Number(localStorage.getItem("athanVolume") ?? 1));
+    setBeepsOn(localStorage.getItem("beepsOn") !== "false");
     const load = (lat: number, lng: number, label: string) =>
       loadMonth(lat, lng)
         .then((days) => { setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
@@ -88,6 +98,7 @@ function Index() {
     stop();
     const a = new Audio(MUAZZINS.find((m) => m.id === muazzin)!.url);
     audioRef.current = a;
+    a.volume = volume;
     a.play().catch(() => {});
     a.onended = () => setPlaying(null);
     if (length === "short") shortTimer.current = setTimeout(stop, SHORT_ATHAN_SECONDS * 1000);
@@ -106,14 +117,15 @@ function Index() {
     notify(title, "Alarm ringing");
   };
 
-  const next = today && now ? nextPrayer(today.timings, now) : null;
+  const times = today ? applyOffsets(today.timings, offsets) : null;
+  const next = times && now ? nextPrayer(times, now) : null;
   const remaining = next && now ? next.at.getTime() - now.getTime() : 0;
   const progress = next ? 1 - remaining / (next.at.getTime() - next.prev.getTime()) : 0;
 
   useEffect(() => {
-    if (!next || !enabled || !ctxRef.current) return;
+    if (!next || !enabled || !ctxRef.current || prayerOn[next.name] === false) return;
     const key = `${next.name}-${next.at.getTime()}`;
-    if (remaining <= 10000 && remaining > 8000 && !fired.current.has(key + "b")) {
+    if (beepsOn && remaining <= 10000 && remaining > 8000 && !fired.current.has(key + "b")) {
       fired.current.add(key + "b");
       playBeeps(ctxRef.current);
     }
