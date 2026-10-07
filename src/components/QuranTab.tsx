@@ -16,7 +16,7 @@ const AYAH_COUNTS = [
 ];
 // Global ayah number of the first ayah of each surah (1-indexed).
 const AYAH_OFFSETS = AYAH_COUNTS.reduce<number[]>((acc, c, i) => {
-  acc.push(i === 0 ? 1 : acc[i - 1] + AYAH_COUNTS[i - 1]);
+  acc.push(i === 0 ? 1 : (acc[i - 1] ?? 0) + (AYAH_COUNTS[i - 1] ?? 0));
   return acc;
 }, []);
 const ayahAudioUrl = (globalAyah: number) =>
