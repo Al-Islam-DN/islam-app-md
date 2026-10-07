@@ -150,6 +150,57 @@ export function QuranTab() {
         ))}
       </ul>
 
+      <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+        <h2 className="flex items-center gap-2 font-semibold text-primary">
+          <BookMarked size={18} /> Ayah Memorization Toolkit
+        </h2>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Surah
+          <select value={memoSurah}
+            onChange={(e) => {
+              const n = +e.target.value;
+              setMemoSurah(n);
+              setFromAyah(1);
+              setToAyah(AYAH_COUNTS[n - 1]);
+            }}
+            className="rounded-xl border bg-secondary px-3 py-2 text-sm font-semibold text-foreground">
+            {surahs.map((s) => <option key={s.number} value={s.number}>{s.number}. {s.englishName}</option>)}
+          </select>
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          {([
+            ["From Ayah", fromAyah, setFromAyah, 1, maxAyah],
+            ["To Ayah", toAyah, setToAyah, 1, maxAyah],
+            ["Repeat Count", repeatCount, setRepeatCount, 1, 1000],
+          ] as const).map(([label, value, set, min, max]) => (
+            <label key={label} className="flex flex-col gap-1 text-xs text-muted-foreground">
+              {label}
+              <input type="number" min={min} max={max} value={value}
+                onChange={(e) => set(Math.max(min, Math.min(max, +e.target.value || min)))}
+                className="rounded-xl border bg-secondary px-2 py-2 text-sm font-semibold text-foreground" />
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          This surah has {maxAyah} ayahs. The range plays in order and repeats {repeatCount} {repeatCount === 1 ? "time" : "times"}.
+        </p>
+        {!memoValid && (
+          <p className="text-xs text-destructive">Check the range: From must be at least 1, To must be within the surah, and Repeat must be 1–1000.</p>
+        )}
+        {memoStatus && <p className="text-sm font-semibold text-primary">{memoStatus}</p>}
+        {memoRunning ? (
+          <button onClick={stopMemo}
+            className="flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-2.5 font-semibold text-destructive-foreground">
+            <Square size={16} /> Stop Memorization
+          </button>
+        ) : (
+          <button onClick={startMemo} disabled={!memoValid}
+            className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-50">
+            <Play size={16} /> Start Memorization
+          </button>
+        )}
+      </section>
+
       {current != null && (
         <div className="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-md animate-in slide-in-from-bottom px-3">
           <div className="glow rounded-2xl border bg-card p-4">
