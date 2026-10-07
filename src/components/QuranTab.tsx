@@ -79,7 +79,7 @@ export function QuranTab() {
   const memoAudio = useRef<HTMLAudioElement | null>(null);
   const memoStop = useRef(false);
 
-  const maxAyah = AYAH_COUNTS[memoSurah - 1];
+  const maxAyah = AYAH_COUNTS[memoSurah - 1] ?? 7;
   const memoValid =
     fromAyah >= 1 && toAyah >= fromAyah && toAyah <= maxAyah && repeatCount >= 1 && repeatCount <= 1000;
 
@@ -96,7 +96,7 @@ export function QuranTab() {
     setMemoRunning(true);
     audio.current?.pause();
     setPlaying(false);
-    const base = AYAH_OFFSETS[memoSurah - 1];
+    const base = AYAH_OFFSETS[memoSurah - 1] ?? 1;
     let rep = 0;
     let ayah = fromAyah;
     const playNext = () => {
@@ -161,7 +161,7 @@ export function QuranTab() {
               const n = +e.target.value;
               setMemoSurah(n);
               setFromAyah(1);
-              setToAyah(AYAH_COUNTS[n - 1]);
+              setToAyah(AYAH_COUNTS[n - 1] ?? 7);
             }}
             className="rounded-xl border bg-secondary px-3 py-2 text-sm font-semibold text-foreground">
             {surahs.map((s) => <option key={s.number} value={s.number}>{s.number}. {s.englishName}</option>)}
