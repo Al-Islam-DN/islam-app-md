@@ -69,6 +69,61 @@ export function QuranTab() {
   };
   const sel = surahs.find((s) => s.number === current);
 
+  // ---- Ayah Memorization Toolkit ----
+  const [memoSurah, setMemoSurah] = useState(1);
+  const [fromAyah, setFromAyah] = useState(1);
+  const [toAyah, setToAyah] = useState(7);
+  const [repeatCount, setRepeatCount] = useState(3);
+  const [memoRunning, setMemoRunning] = useState(false);
+  const [memoStatus, setMemoStatus] = useState("");
+  const memoAudio = useRef<HTMLAudioElement | null>(null);
+  const memoStop = useRef(false);
+
+  const maxAyah = AYAH_COUNTS[memoSurah - 1];
+  const memoValid =
+    fromAyah >= 1 && toAyah >= fromAyah && toAyah <= maxAyah && repeatCount >= 1 && repeatCount <= 1000;
+
+  const stopMemo = () => {
+    memoStop.current = true;
+    memoAudio.current?.pause();
+    setMemoRunning(false);
+    setMemoStatus("");
+  };
+
+  const startMemo = () => {
+    if (!memoValid || memoRunning) return;
+    memoStop.current = false;
+    setMemoRunning(true);
+    audio.current?.pause();
+    setPlaying(false);
+    const base = AYAH_OFFSETS[memoSurah - 1];
+    let rep = 0;
+    let ayah = fromAyah;
+    const playNext = () => {
+      if (memoStop.current) return;
+      if (ayah > toAyah) {
+        rep += 1;
+        if (rep >= repeatCount) {
+          setMemoRunning(false);
+          setMemoStatus("Memorization session complete. Well done!");
+          return;
+        }
+        ayah = fromAyah;
+      }
+      setMemoStatus(`Round ${rep + 1} of ${repeatCount} — Ayah ${ayah}`);
+      memoAudio.current ??= new Audio();
+      const a = memoAudio.current;
+      a.src = ayahAudioUrl(base + ayah - 1);
+      a.volume = vol;
+      a.onended = () => { ayah += 1; playNext(); };
+      a.onerror = () => { ayah += 1; playNext(); };
+      a.play().catch(() => { ayah += 1; playNext(); });
+    };
+    playNext();
+  };
+
+  useEffect(() => () => { memoStop.current = true; memoAudio.current?.pause(); }, []);
+
   return (
     <div className="flex flex-col gap-4 pb-48">
       <label className="flex flex-col gap-1 rounded-2xl border bg-card p-3 text-xs text-muted-foreground">
