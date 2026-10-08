@@ -9,6 +9,7 @@ import { QuranTab } from "@/components/QuranTab";
 import { MoreTab } from "@/components/MoreTab";
 import { MasjidTab, getLocalMasjid, type Masjid } from "@/components/MasjidTab";
 import { Splash } from "@/components/Splash";
+import logoAsset from "@/assets/imanfitness-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -185,7 +186,8 @@ function Index() {
 
   return (
     <div className="mx-auto min-h-screen max-w-md px-4 pb-28 pt-8">
-      <header className="mb-6 text-center">
+      <header className="mb-6 flex flex-col items-center gap-2 text-center">
+        <img src={logoAsset.url} alt="ImanFitness logo" className="h-16 w-16 rounded-2xl object-cover shadow-md shadow-primary/20" />
         <p className="font-display text-4xl text-primary">ImanFitness (إيمان)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
           {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
