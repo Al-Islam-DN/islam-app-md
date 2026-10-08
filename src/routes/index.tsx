@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus } from "lucide-react";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark } from "lucide-react";
 import {
   MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
   type Alarm, type AthanLength, type DayData, type MuazzinId, type Prayer,
 } from "@/lib/athan";
 import { QuranTab } from "@/components/QuranTab";
 import { MoreTab } from "@/components/MoreTab";
+import { MasjidTab, getLocalMasjid, type Masjid } from "@/components/MasjidTab";
 import { Splash } from "@/components/Splash";
 
 export const Route = createFileRoute("/")({
@@ -29,7 +30,7 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "quran" | "alarms" | "more" | "settings";
+type Tab = "prayer" | "quran" | "masjid" | "alarms" | "more" | "settings";
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
@@ -51,6 +52,8 @@ function Index() {
   const [volume, setVolume] = useState(1);
   const [beepsOn, setBeepsOn] = useState(true);
   const [display, setDisplay] = useState(false);
+  const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
+  useEffect(() => { setLocalMasjid(getLocalMasjid()); }, []);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const beepLoop = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -185,7 +188,7 @@ function Index() {
       <header className="mb-6 text-center">
         <p className="font-display text-4xl text-primary">Sakinah (سكينة)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {{ prayer: "Prayer Times", quran: "Quran Player", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
+          {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
       </header>
 
@@ -213,13 +216,30 @@ function Index() {
           {EnableCard}
 
           {today && (
-            <ul className="divide-y rounded-2xl border bg-card">
-              {PRAYERS.map((p) => (
-                <li key={p} className={`flex justify-between px-5 py-3 ${next?.name === p ? "bg-accent font-semibold text-primary" : ""}`}>
-                  <span>{p}</span><span className="tabular-nums">{times?.[p]}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="rounded-2xl border bg-card">
+              {localMasjid && (
+                <p className="border-b px-5 py-2 text-xs text-muted-foreground">
+                  Connected: <span className="font-semibold text-primary">{localMasjid.name}</span> · {localMasjid.area}
+                </p>
+              )}
+              <div className={`grid px-5 py-2 text-[11px] uppercase tracking-widest text-muted-foreground ${localMasjid ? "grid-cols-3" : "grid-cols-2"}`}>
+                <span>Prayer</span><span className="text-right">Athan</span>
+                {localMasjid && <span className="text-right">Iqamah</span>}
+              </div>
+              <ul className="divide-y border-t">
+                {PRAYERS.map((p) => (
+                  <li key={p} className={`grid px-5 py-3 ${localMasjid ? "grid-cols-3" : "grid-cols-2"} ${next?.name === p ? "bg-accent font-semibold text-primary" : ""}`}>
+                    <span>{p}</span><span className="text-right tabular-nums">{times?.[p]}</span>
+                    {localMasjid && <span className="text-right tabular-nums text-primary">{localMasjid.iqamah[p] ?? "—"}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!localMasjid && (
+            <button onClick={() => setTab("masjid")} className="mx-auto text-xs text-primary underline-offset-4 hover:underline">
+              Connect a Masjid to view Iqamah times →
+            </button>
           )}
 
           <section className="rounded-2xl border bg-card p-5 text-center">
@@ -299,6 +319,7 @@ function Index() {
       )}
 
       {tab === "more" && <MoreTab onDisplay={() => setDisplay(true)} />}
+      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} />}
 
 
       {tab === "alarms" && (
@@ -350,8 +371,8 @@ function Index() {
       <p className="mt-10 text-center text-xs tracking-[0.25em] text-primary">( MADE BY AL-ISLAM MD )</p>
       <Splash />
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-5">
-          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+        <div className="mx-auto grid max-w-md grid-cols-6">
+          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
               <Icon size={22} />{label}

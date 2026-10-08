@@ -47,6 +47,14 @@ const STARTERS: Masjid[] = [
 const LS_MINE = "myMasjids";
 const LS_CHOICE = "myLocalMasjid";
 
+export function getLocalMasjid(): Masjid | null {
+  const id = localStorage.getItem(LS_CHOICE);
+  if (!id) return null;
+  let mine: Masjid[] = [];
+  try { mine = JSON.parse(localStorage.getItem(LS_MINE) ?? "[]"); } catch { /* ignore */ }
+  return [...STARTERS, ...mine].find((m) => m.id === id) ?? null;
+}
+
 export function MasjidTab({ onSetLocal }: { onSetLocal?: (m: Masjid | null) => void }) {
   const [query, setQuery] = useState("");
   const [mine, setMine] = useState<Masjid[]>([]);
@@ -182,7 +190,13 @@ export function MasjidTab({ onSetLocal }: { onSetLocal?: (m: Masjid | null) => v
                   ? "bg-primary text-primary-foreground"
                   : "border border-primary/50 text-primary hover:bg-accent"
               }`}>
-              {choice === m.id ? "✓ My Local Masjid" : "Set as My Local Masjid"}
+              <span className="flex items-center justify-center gap-3">
+                Set as Local Masjid
+                <span role="switch" aria-checked={choice === m.id}
+                  className={`relative inline-block h-5 w-9 rounded-full border ${choice === m.id ? "bg-primary-foreground/30" : "bg-secondary"}`}>
+                  <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${choice === m.id ? "left-4 bg-primary-foreground" : "left-0.5 bg-primary"}`} />
+                </span>
+              </span>
             </button>
           </article>
         ))}
