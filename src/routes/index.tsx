@@ -188,7 +188,7 @@ function Index() {
       <header className="mb-6 text-center">
         <p className="font-display text-4xl text-primary">Sakinah (سكينة)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {{ prayer: "Prayer Times", quran: "Quran Player", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
+          {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
       </header>
 
