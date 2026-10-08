@@ -13,9 +13,9 @@ import { Splash } from "@/components/Splash";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SakinahSync – Sakinah Athan & Quran" },
+      { title: "ImanFitness – Athan & Quran" },
       { name: "description", content: "Prayer times, Athan alerts with pre-Athan beeps, Quran streaming and Tasbih counter." },
-      { property: "og:title", content: "SakinahSync – Sakinah Athan & Quran" },
+      { property: "og:title", content: "ImanFitness – Athan & Quran" },
       { property: "og:description", content: "Prayer times, Athan alerts, Quran streaming and Tasbih counter." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -186,7 +186,7 @@ function Index() {
   return (
     <div className="mx-auto min-h-screen max-w-md px-4 pb-28 pt-8">
       <header className="mb-6 text-center">
-        <p className="font-display text-4xl text-primary">Sakinah (سكينة)</p>
+        <p className="font-display text-4xl text-primary">ImanFitness (إيمان)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
           {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
@@ -384,7 +384,7 @@ function Index() {
       {display && (
         <div className="fixed inset-0 z-[45] flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-6 text-center">
           <button aria-label="Close display" onClick={() => setDisplay(false)} className="absolute right-4 top-4 text-muted-foreground hover:text-primary"><X size={28} /></button>
-          <p className="font-display text-5xl text-primary">Sakinah</p>
+          <p className="font-display text-5xl text-primary">ImanFitness</p>
           <p className="font-mono text-7xl tabular-nums sm:text-8xl">{now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
           <p className="text-sm text-muted-foreground">{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · {today?.hijri}</p>
           <div>

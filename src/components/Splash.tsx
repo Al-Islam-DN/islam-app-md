@@ -16,8 +16,8 @@ export function Splash() {
           <path d="M92 22l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="currentColor" stroke="none" />
           <path d="M30 104V82q15-18 30 0v22M60 104V78q15-18 30 4v22M20 104h80M45 70v-6M75 66v-6" />
         </svg>
-        <p className="text-4xl font-bold text-primary">Sakinah</p>
-        <p className="text-sm text-primary/80">SakinahSync</p>
+        <p className="text-4xl font-bold text-primary">ImanFitness</p>
+        <p className="text-sm text-primary/80">إيمان</p>
         <p className="text-xs tracking-[0.25em] text-muted-foreground">( MADE BY AL-ISLAM MD )</p>
         <div className="mt-4 h-7 w-7 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
       </div>
