@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#ffffff" },
-      { title: "Athan" },
+      { title: "ImanFitness" },
       { name: "description", content: "Prayer times with Athan alerts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
