@@ -137,7 +137,7 @@ export function MasjidTab({ onSetLocal }: { onSetLocal?: (m: Masjid | null) => v
     <div className="flex flex-col gap-5 pb-6">
       <button onClick={() => setFormOpen(true)}
         className="glow flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground active:scale-[0.98]">
-        <Plus size={20} /> Add Your Masjid to SakinahSync
+        <Plus size={20} /> Add Your Masjid to ImanFitness
       </button>
 
       <label className="flex items-center gap-2 rounded-2xl border bg-card px-4 py-3">
