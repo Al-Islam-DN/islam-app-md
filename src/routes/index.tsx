@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+type Reminder = { mins: number; msg: string };
 import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark } from "lucide-react";
 import {
   MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
@@ -54,6 +55,7 @@ function Index() {
   const [beepsOn, setBeepsOn] = useState(true);
   const [display, setDisplay] = useState(false);
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
+  const [reminders, setReminders] = useState<Partial<Record<Prayer, Reminder>>>({});
   useEffect(() => { setLocalMasjid(getLocalMasjid()); }, []);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -71,6 +73,7 @@ function Index() {
     try { setPrayerOn(JSON.parse(localStorage.getItem("prayerOn") ?? "{}")); } catch { /* ignore */ }
     setVolume(Number(localStorage.getItem("athanVolume") ?? 1));
     setBeepsOn(localStorage.getItem("beepsOn") !== "false");
+    try { setReminders(JSON.parse(localStorage.getItem("reminders") ?? "{}")); } catch { /* ignore */ }
     const load = (lat: number, lng: number, label: string) =>
       loadMonth(lat, lng)
         .then((days) => { setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
@@ -137,6 +140,18 @@ function Index() {
     if (remaining <= 1000 && !fired.current.has(key + "a")) {
       fired.current.add(key + "a");
       setTimeout(() => startAthan(next.name), Math.max(0, remaining));
+    }
+  });
+
+  useEffect(() => {
+    if (!next || !enabled) return;
+    const r = reminders[next.name];
+    if (!r || r.mins <= 0) return;
+    const key = `rem-${next.name}-${next.at.getTime()}`;
+    if (remaining <= r.mins * 60000 && remaining > r.mins * 60000 - 60000 && !fired.current.has(key)) {
+      fired.current.add(key);
+      notify(`${next.name} in ${r.mins} minutes`, r.msg || `Get ready for ${next.name}.`);
+      navigator.vibrate?.([200, 100, 200]);
     }
   });
 
@@ -315,6 +330,36 @@ function Index() {
                 );
               })}
             </ul>
+          </section>
+          <section className="rounded-3xl border bg-card p-4">
+            <h2 className="font-semibold">Personal Prayer Reminders</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Get a notification and a gentle vibration before each prayer, with your own message.</p>
+            <ul className="mt-3 space-y-3">
+              {PRAYERS.map((p) => {
+                const r = reminders[p] ?? { mins: 0, msg: "" };
+                const setR = (v: Partial<Reminder>) => { const n = { ...reminders, [p]: { ...r, ...v } }; setReminders(n); localStorage.setItem("reminders", JSON.stringify(n)); };
+                return (
+                  <li key={p} className="rounded-2xl border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium">{p}</span>
+                      <select aria-label={`${p} reminder`} value={r.mins} onChange={(e) => setR({ mins: Number(e.target.value) })}
+                        className="rounded-lg border bg-background px-2 py-1 text-sm">
+                        <option value={0}>Off</option>
+                        {[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} min before</option>)}
+                      </select>
+                    </div>
+                    {r.mins > 0 && (
+                      <input value={r.msg} maxLength={120} placeholder={`e.g. Make wudu for ${p} 🤲`}
+                        onChange={(e) => setR({ msg: e.target.value })}
+                        className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <button onClick={() => notify("ImanFitness reminder test", "Your reminders are working, in shaa Allah.")}
+              className="mt-3 w-full rounded-xl border py-2 text-sm">Send a test notification</button>
+            {!enabled && <p className="mt-2 text-xs text-muted-foreground">Tap "Enable Notifications & Sound" first so reminders can reach you.</p>}
           </section>
           <p className="text-center text-xs text-muted-foreground">10 seconds before each prayer you'll hear 3 warning beeps, then the Athan.</p>
         </div>
