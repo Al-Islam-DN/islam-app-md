@@ -55,7 +55,7 @@ export function getLocalMasjid(): Masjid | null {
   return [...STARTERS, ...mine].find((m) => m.id === id) ?? null;
 }
 
-export function MasjidTab({ onSetLocal }: { onSetLocal?: (m: Masjid | null) => void }) {
+export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean }) {
   const [query, setQuery] = useState("");
   const [mine, setMine] = useState<Masjid[]>([]);
   const [choice, setChoice] = useState<string | null>(null);
@@ -135,9 +135,9 @@ export function MasjidTab({ onSetLocal }: { onSetLocal?: (m: Masjid | null) => v
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <button onClick={() => setFormOpen(true)}
+      <button onClick={() => (canAdd ? setFormOpen(true) : alert("Adding a Masjid requires Basic. Open Settings → Premium."))}
         className="glow flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground active:scale-[0.98]">
-        <Plus size={20} /> Add Your Masjid to ImanFitness
+        <Plus size={20} /> Add Your Masjid to ImanFitness{!canAdd && " 🔒"}
       </button>
 
       <label className="flex items-center gap-2 rounded-2xl border bg-card px-4 py-3">

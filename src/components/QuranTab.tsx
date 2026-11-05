@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Square, Volume2, Repeat, BookMarked } from "lucide-react";
 import { RECITERS, surahUrl, type ReciterId } from "@/lib/athan";
+import { hasBasic, type Tier } from "@/hooks/use-tier";
+import { Locked } from "@/components/PremiumCard";
+import { MicMode, QuranTester } from "@/components/QuranPremium";
 
 type Surah = { number: number; name: string; englishName: string; englishNameTranslation: string };
 const t = (s: number) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
@@ -22,7 +25,7 @@ const AYAH_OFFSETS = AYAH_COUNTS.reduce<number[]>((acc, c, i) => {
 const ayahAudioUrl = (globalAyah: number) =>
   `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalAyah}.mp3`;
 
-export function QuranTab() {
+export function QuranTab({ tier = "free" }: { tier?: Tier }) {
   const [surahs, setSurahs] = useState<Surah[]>([]);
   const [reciter, setReciter] = useState<ReciterId>("maher");
   const [current, setCurrent] = useState<number | null>(null);
@@ -126,6 +129,8 @@ export function QuranTab() {
 
   return (
     <div className="flex flex-col gap-4 pb-48">
+      {hasBasic(tier) ? <MicMode /> : <Locked need="Basic" />}
+      {tier === "nitro" ? <QuranTester /> : <Locked need="NITRO" />}
       <label className="flex flex-col gap-1 rounded-2xl border bg-card p-3 text-xs text-muted-foreground">
         Reciter
         <select value={reciter} onChange={(e) => setReciter(e.target.value as ReciterId)}

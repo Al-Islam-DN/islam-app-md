@@ -10,6 +10,8 @@ import { QuranTab } from "@/components/QuranTab";
 import { MoreTab } from "@/components/MoreTab";
 import { MasjidTab, getLocalMasjid, type Masjid } from "@/components/MasjidTab";
 import { Splash } from "@/components/Splash";
+import { PremiumCard } from "@/components/PremiumCard";
+import { useTier, hasBasic } from "@/hooks/use-tier";
 import logoAsset from "@/assets/imanfitness-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
@@ -55,6 +57,7 @@ function Index() {
   const [beepsOn, setBeepsOn] = useState(true);
   const [display, setDisplay] = useState(false);
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
+  const { user, tier, refresh: refreshTier } = useTier();
   const [reminders, setReminders] = useState<Partial<Record<Prayer, Reminder>>>({});
   useEffect(() => { setLocalMasjid(getLocalMasjid()); }, []);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -274,10 +277,11 @@ function Index() {
         </div>
       )}
 
-      {tab === "quran" && <QuranTab />}
+      {tab === "quran" && <QuranTab tier={tier} />}
 
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
+          <PremiumCard user={user} tier={tier} refresh={refreshTier} />
           {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
           <section className="rounded-2xl border bg-card p-5">
             <h2 className="font-display text-2xl">Muazzin</h2>
@@ -366,7 +370,7 @@ function Index() {
       )}
 
       {tab === "more" && <MoreTab onDisplay={() => setDisplay(true)} />}
-      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} />}
+      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd={hasBasic(tier)} />}
 
 
       {tab === "alarms" && (
