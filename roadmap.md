@@ -1,10 +1,10 @@
-# Roadmap — Premium (Basic / NITRO)
+# Roadmap — Premium (Basic / Ihsan)
 
-- [ ] Enable Lovable Cloud
-- [ ] Sign-in: email/password + Google
-- [ ] Plans table: Basic ($2/mo, $29.99/yr), NITRO ($9.99/mo, $99.99/yr); NITRO includes all Basic features
-- [ ] Owner Unlock: password checked on server (secret), grant NITRO to a tester email
-- [ ] Gate: Basic = Mic Mode + Add Masjid; NITRO = everything incl. Quran Tester
+- [x] Enable Lovable Cloud
+- [ ] Verify sign-in and signed-in premium access
+- [ ] Rename the higher plan to Ihsan; preserve existing grants and prices
+- [ ] Verify Owner Unlock and beta-tester access
+- [ ] Verify Basic = Mic Mode + Add Masjid; Ihsan = everything incl. Quran Tester
 - [ ] Quran Tester: next-ayah quiz, name-the-surah, recite into mic (AI check)
 - [ ] Beta tester note: email al-islam-md@agentmail.to
-- [ ] Stripe checkout (needs user's Stripe secret key)
+- [ ] Stripe checkout — blocked pending payment setup; use built-in Stripe payments, not a private-key request

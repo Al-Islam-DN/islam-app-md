@@ -96,6 +96,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   };
 
   const submit = () => {
+    if (!canAdd) return;
     const name = fName.trim();
     if (!name) return setErr("Masjid name is required.");
     if (name.length > 80) return setErr("Name must be under 80 characters.");
@@ -220,7 +221,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         Starter listings are examples — add your own masjid to make it yours.
       </p>
 
-      {formOpen && (
+      {formOpen && canAdd && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-4 backdrop-blur-sm sm:items-center">
           <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border bg-card p-5">
             <div className="flex items-center justify-between">

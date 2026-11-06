@@ -130,7 +130,7 @@ export function QuranTab({ tier = "free" }: { tier?: Tier }) {
   return (
     <div className="flex flex-col gap-4 pb-48">
       {hasBasic(tier) ? <MicMode /> : <Locked need="Basic" />}
-      {tier === "nitro" ? <QuranTester /> : <Locked need="NITRO" />}
+      {tier === "nitro" ? <QuranTester /> : <Locked need="Ihsan" />}
       <label className="flex flex-col gap-1 rounded-2xl border bg-card p-3 text-xs text-muted-foreground">
         Reciter
         <select value={reciter} onChange={(e) => setReciter(e.target.value as ReciterId)}
@@ -215,7 +215,7 @@ export function QuranTab({ tier = "free" }: { tier?: Tier }) {
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{sel?.englishName ?? `Surah ${current}`}</p>
-                <p className="text-xs text-muted-foreground">{RECITERS.find((r) => r.id === reciter)!.label}</p>
+                <p className="text-xs text-muted-foreground">{RECITERS.find((r) => r.id === reciter)?.label}</p>
               </div>
               <button onClick={() => setAuto(!auto)} aria-label="Auto-play next"
                 className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${auto ? "border-primary text-primary" : "text-muted-foreground"}`}>

@@ -12,8 +12,7 @@ export const ownerUnlock = createServerFn({ method: "POST" })
     const expected = process.env["OWNER_UNLOCK_PASSWORD"];
     if (!expected || data.password !== expected) return { ok: false as const, error: "Wrong owner password" };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("beta_grants").delete().eq("email", data.email);
-    const { error } = await supabaseAdmin.from("beta_grants").insert({ email: data.email, tier: data.tier });
+    const { error } = await supabaseAdmin.from("beta_grants").upsert({ email: data.email, tier: data.tier }, { onConflict: "email" });
     if (error) { console.error(error); return { ok: false as const, error: "Could not save" }; }
     return { ok: true as const };
   });

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, GraduationCap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { RecitationPractice } from "@/components/RecitationPractice";
 
 function impulse(ctx: AudioContext, seconds = 2.5) {
   const len = ctx.sampleRate * seconds;
@@ -59,19 +61,30 @@ export function MicMode() {
 type Q = { prompt: string; sub: string; options: string[]; answer: string };
 const rnd = (n: number) => 1 + Math.floor(Math.random() * n);
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
-const getAyah = async (n: number) => (await (await fetch(`https://api.alquran.cloud/v1/ayah/${n}`)).json()).data as { number: number; text: string; numberInSurah: number; surah: { englishName: string; numberOfAyahs: number } };
+const getAyah = async (n: number) => {
+  const response = await fetch(`https://api.alquran.cloud/v1/ayah/${n}`);
+  if (!response.ok) throw new Error("Quran questions are unavailable. Try again.");
+  const json = await response.json();
+  if (!json.data?.text) throw new Error("Unable to load this ayah. Try again.");
+  return json.data as { number: number; text: string; numberInSurah: number; surah: { englishName: string; numberOfAyahs: number } };
+};
 
 export function QuranTester() {
-  const [mode, setMode] = useState<"next" | "surah">("next");
+  const [mode, setMode] = useState<"next" | "surah" | "recite">("next");
   const [q, setQ] = useState<Q | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const load = async (m = mode) => {
-    setLoading(true); setPicked(null);
+    if (loading) return;
+    setLoading(true); setPicked(null); setError(""); setQ(null);
     try {
-      if (m === "next") {
+      if (m === "recite") {
+        const a = await getAyah(rnd(6236));
+        setQ({ prompt: a.text, sub: `${a.surah.englishName} · Ayah ${a.numberInSurah}`, options: [], answer: a.text });
+      } else if (m === "next") {
         let a = await getAyah(rnd(6235));
         while (a.numberInSurah === a.surah.numberOfAyahs) a = await getAyah(rnd(6235));
         const realNext = (await getAyah(a.number + 1)).text;
@@ -83,7 +96,8 @@ export function QuranTester() {
         while (names.size < 4) names.add((await getAyah(rnd(6236))).surah.englishName);
         setQ({ prompt: a.text, sub: "Which surah is this ayah from?", options: shuffle([...names]), answer: a.surah.englishName });
       }
-    } finally { setLoading(false); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load a question."); }
+    finally { setLoading(false); }
   };
 
   const choose = (o: string) => {
@@ -95,28 +109,30 @@ export function QuranTester() {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
       <h2 className="flex items-center gap-2 font-semibold text-primary"><GraduationCap size={18} /> Quran Tester <span className="ml-auto text-xs text-muted-foreground">{score.right}/{score.total}</span></h2>
-      <div className="grid grid-cols-2 gap-2 rounded-xl border p-1">
-        {(["next", "surah"] as const).map((m) => (
-          <button key={m} onClick={() => { setMode(m); void load(m); }}
-            className={`rounded-lg py-2 text-xs font-semibold ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-            {m === "next" ? "Next Ayah" : "Name the Surah"}
-          </button>
+      <div className="grid grid-cols-3 gap-1 border-b pb-2">
+        {(["next", "surah", "recite"] as const).map((m) => (
+          <Button key={m} size="sm" disabled={loading} variant={mode === m ? "default" : "ghost"} onClick={() => { setMode(m); void load(m); }} className="h-auto min-h-9 whitespace-normal px-1">
+            {m === "next" ? "Next Ayah" : m === "surah" ? "Name the Surah" : "Recite"}
+          </Button>
         ))}
       </div>
       {loading && <p className="text-xs text-muted-foreground">Loading question…</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {q && !loading && (
         <>
           <p dir="rtl" className="font-display text-2xl leading-loose">{q.prompt}</p>
           <p className="text-xs text-muted-foreground">{q.sub}</p>
+          {mode === "recite" && <RecitationPractice key={q.prompt} expected={q.prompt} />}
           {q.options.map((o) => (
-            <button key={o} onClick={() => choose(o)} dir={mode === "next" ? "rtl" : "ltr"}
-              className={`rounded-xl border p-3 text-left ${mode === "next" ? "font-display text-lg" : "text-sm"} ${picked && o === q.answer ? "border-primary bg-accent" : picked === o ? "border-destructive" : ""}`}>
+            <Button variant="outline" disabled={picked !== null} key={o} onClick={() => choose(o)} dir={mode === "next" ? "rtl" : "ltr"}
+              className={`h-auto whitespace-normal p-3 text-left ${mode === "next" ? "font-display text-lg" : "text-sm"} ${picked && o === q.answer ? "border-primary bg-accent" : picked === o ? "border-destructive" : ""}`}>
               {o}
-            </button>
+            </Button>
           ))}
         </>
       )}
-      <button onClick={() => void load()} className="rounded-xl bg-primary py-2.5 font-semibold text-primary-foreground">{q ? "Next question" : "Start test"}</button>
+      {picked && <p role="status" className="text-sm text-primary">{picked === q?.answer ? "Correct!" : "Not quite — the correct answer is highlighted."}</p>}
+      <Button disabled={loading} onClick={() => void load()}>{q ? "Next question" : "Start test"}</Button>
     </section>
   );
 }

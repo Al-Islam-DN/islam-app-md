@@ -1,26 +1,33 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { useRef } from "react";
+import { parseTier } from "@/lib/plans";
+export { hasBasic } from "@/lib/plans";
+export type { Tier } from "@/lib/plans";
+import type { Tier } from "@/lib/plans";
 
-export type Tier = "free" | "basic" | "nitro";
-export const hasBasic = (t: Tier) => t === "basic" || t === "nitro";
 
 export function useTier() {
   const [user, setUser] = useState<User | null>(null);
   const [tier, setTier] = useState<Tier>("free");
+  const generation = useRef(0);
   const refresh = async () => {
+    const id = ++generation.current;
+    setTier("free");
     const { data } = await supabase.auth.getUser();
+    if (id !== generation.current) return;
     setUser(data.user);
     if (!data.user) return setTier("free");
-    const { data: t } = await supabase.rpc("get_my_tier");
-    setTier((t as Tier) ?? "free");
+    const { data: t, error } = await supabase.rpc("get_my_tier");
+    if (id === generation.current) setTier(error ? "free" : parseTier(t));
   };
   useEffect(() => {
     void refresh();
     const { data } = supabase.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_IN" || e === "SIGNED_OUT" || e === "USER_UPDATED") void refresh();
+      if (e === "SIGNED_IN" || e === "SIGNED_OUT" || e === "USER_UPDATED") queueMicrotask(() => void refresh());
     });
-    return () => data.subscription.unsubscribe();
+    return () => { generation.current++; data.subscription.unsubscribe(); };
   }, []);
   return { user, tier, refresh };
 }

@@ -6,11 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { ownerUnlock } from "@/lib/premium.functions";
 import type { Tier } from "@/hooks/use-tier";
 import type { User } from "@supabase/supabase-js";
+import { Button } from "@/components/ui/button";
+import { PLANS, tierName } from "@/lib/plans";
 
-const PLANS = [
-  { id: "basic", name: "Basic", month: "$2", year: "$29.99", perks: ["Mic Mode in Quran recitation", "Add your Masjid"] },
-  { id: "nitro", name: "NITRO", month: "$9.99", year: "$99.99", perks: ["Everything in Basic", "Quran Tester", "All future premium features"] },
-] as const;
 
 export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: Tier; refresh: () => void }) {
   const unlock = useServerFn(ownerUnlock);
@@ -19,14 +17,17 @@ export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: 
   const [email, setEmail] = useState("");
   const [plan, setPlan] = useState<"basic" | "nitro">("nitro");
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const doUnlock = async () => {
     setMsg("");
+    setBusy(true);
     try {
       const r = await unlock({ data: { password: pw, email, tier: plan } });
-      setMsg(r.ok ? `✓ ${email} now has ${plan.toUpperCase()}` : r.error);
+      setMsg(r.ok ? `✓ ${email.trim()} has ${tierName(plan)} access. Sign in with that email to use it.` : r.error);
       if (r.ok) { setPw(""); refresh(); }
     } catch (e) { setMsg(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -34,11 +35,11 @@ export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: 
       <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><Crown size={20} /> Premium</h2>
       {user ? (
         <div className="mt-2 flex items-center justify-between text-sm">
-          <span>{user.email} · <b className="uppercase text-primary">{tier}</b></span>
-          <button onClick={() => supabase.auth.signOut()} className="text-xs text-muted-foreground underline">Sign out</button>
+          <span className="min-w-0 break-words">{user.email} · <b className="text-primary">{tierName(tier)}</b></span>
+          <Button variant="link" size="sm" onClick={() => supabase.auth.signOut()}>Sign out</Button>
         </div>
       ) : (
-        <Link to="/auth" className="mt-3 block rounded-xl bg-primary py-2.5 text-center font-semibold text-primary-foreground">Sign in to unlock premium</Link>
+        <Button asChild className="mt-3 w-full"><Link to="/auth">Sign in to unlock premium</Link></Button>
       )}
       <div className="mt-4 grid grid-cols-2 gap-2">
         {PLANS.map((p) => (
@@ -50,24 +51,24 @@ export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: 
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Card checkout is coming soon. Beta testers get NITRO free — email <b>al-islam-md@agentmail.to</b> for approval, then sign in with that same email.</p>
-      <button onClick={() => setOpen(!open)} className="mt-3 flex items-center gap-1 text-xs text-muted-foreground"><Lock size={12} /> Owner Unlock</button>
+      <p className="mt-3 text-xs text-muted-foreground">Card checkout is not available yet. Beta testers get Ihsan free — email <b>al-islam-md@agentmail.to</b> for approval, then sign in with that same email.</p>
+      <Button variant="ghost" size="sm" onClick={() => setOpen(!open)} className="mt-3"><Lock size={12} /> Owner Unlock</Button>
       {open && (
         <div className="mt-2 flex flex-col gap-2 rounded-xl border p-3">
-          <input type="password" placeholder="Owner password" value={pw} onChange={(e) => setPw(e.target.value)} className="rounded-lg border bg-background px-3 py-2 text-sm" />
-          <input type="email" placeholder="Tester's email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-lg border bg-background px-3 py-2 text-sm" />
+          <input aria-label="Owner password" type="password" autoComplete="off" placeholder="Owner password" value={pw} onChange={(e) => setPw(e.target.value)} className="rounded-lg border bg-background px-3 py-2 text-sm" />
+          <input aria-label="Tester's email" type="email" placeholder="Tester's email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-lg border bg-background px-3 py-2 text-sm" />
           <select value={plan} onChange={(e) => setPlan(e.target.value as "basic" | "nitro")} className="rounded-lg border bg-background px-3 py-2 text-sm">
-            <option value="nitro">NITRO</option><option value="basic">Basic</option>
+            <option value="nitro">Ihsan</option><option value="basic">Basic</option>
           </select>
-          <button onClick={doUnlock} className="rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground">Grant access</button>
-          {msg && <p className="text-xs text-primary">{msg}</p>}
+          <Button onClick={doUnlock} disabled={busy || !pw || !email}>{busy ? "Granting…" : "Grant access"}</Button>
+          {msg && <p role="status" className="text-xs text-primary">{msg}</p>}
         </div>
       )}
     </section>
   );
 }
 
-export function Locked({ need }: { need: "Basic" | "NITRO" }) {
+export function Locked({ need }: { need: "Basic" | "Ihsan" }) {
   return (
     <div className="flex items-center gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
       <Lock size={14} /> Requires {need}. Open Settings → Premium to unlock.

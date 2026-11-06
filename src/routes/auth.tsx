@@ -7,7 +7,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in – ImanFitness" },
-      { name: "description", content: "Sign in to ImanFitness to unlock Basic and NITRO premium features." },
+      { name: "description", content: "Sign in to ImanFitness to unlock Basic and Ihsan premium features." },
       { property: "og:title", content: "Sign in – ImanFitness" },
       { property: "og:description", content: "Sign in to unlock ImanFitness premium." },
       { property: "og:type", content: "website" },
