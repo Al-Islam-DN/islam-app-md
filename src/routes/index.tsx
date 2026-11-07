@@ -191,7 +191,7 @@ function Index() {
   }, []);
   const [theme, setTheme] = useState("emerald");
   useEffect(() => { const t = localStorage.getItem("theme"); if (t) setTheme(t); }, []);
-  useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.page = tab; }, [theme, tab]);
+  useEffect(() => { document.documentElement.dataset["theme"] = theme; document.documentElement.dataset["page"] = tab; }, [theme, tab]);
   const pickTheme = (t: string) => { setTheme(t); localStorage.setItem("theme", t); };
   const test = () => {
     if (!ctxRef.current) return;
