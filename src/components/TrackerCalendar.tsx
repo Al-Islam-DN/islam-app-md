@@ -96,3 +96,41 @@ export function HijriCalendar() {
     </div>
   );
 }
+
+const HABITS = [
+  { id: "quran", label: "Quran pages", goal: 5 },
+  { id: "dhikr", label: "Dhikr (×100)", goal: 3 },
+  { id: "sadaqah", label: "Sadaqah / good deed", goal: 1 },
+  { id: "study", label: "Study blocks (25 min)", goal: 4 },
+  { id: "water", label: "Water (cups)", goal: 8 },
+  { id: "workout", label: "Workout (min ÷10)", goal: 3 },
+] as const;
+
+export function HabitTrackers() {
+  const [data, setData] = useState<Record<string, Record<string, number>>>({});
+  const [fasts, setFasts] = useState<string[]>([]);
+  useEffect(() => { try { setData(JSON.parse(localStorage.getItem("habits") ?? "{}")); setFasts(JSON.parse(localStorage.getItem("fasts") ?? "[]")); } catch { /* ignore */ } }, []);
+  const today = dayKey(new Date());
+  const day = data[today] ?? {};
+  const bump = (id: string, by: number) => { const n = { ...data, [today]: { ...day, [id]: Math.max(0, (day[id] ?? 0) + by) } }; setData(n); localStorage.setItem("habits", JSON.stringify(n)); };
+  const fasted = fasts.includes(today);
+  const toggleFast = () => { const n = fasted ? fasts.filter((x) => x !== today) : [...fasts, today]; setFasts(n); localStorage.setItem("fasts", JSON.stringify(n)); };
+  return (
+    <div className="flex flex-col gap-3">
+      {HABITS.map((h) => { const v = day[h.id] ?? 0; return (
+        <section key={h.id} className="rounded-2xl border bg-card p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div><p className="font-semibold">{h.label}</p><p className="text-xs text-muted-foreground">{v} / {h.goal} today</p></div>
+            <div className="flex gap-2"><Button size="icon" variant="outline" aria-label={`Less ${h.label}`} onClick={() => bump(h.id, -1)}>−</Button><Button size="icon" aria-label={`More ${h.label}`} onClick={() => bump(h.id, 1)}>+</Button></div>
+          </div>
+          <div className="mt-2 h-2 rounded bg-muted"><div className="h-2 rounded bg-primary transition-all" style={{ width: `${Math.min(100, (v / h.goal) * 100)}%` }} /></div>
+        </section>
+      ); })}
+      <section className="rounded-2xl border bg-card p-4">
+        <p className="font-semibold">Fasting</p>
+        <p className="text-xs text-muted-foreground">{fasts.length} fasts logged</p>
+        <Button className="mt-2 w-full" variant={fasted ? "default" : "outline"} onClick={toggleFast}>{fasted ? "✓ Fasting today" : "I'm fasting today"}</Button>
+      </section>
+    </div>
+  );
+}

@@ -174,8 +174,25 @@ function Index() {
     ctxRef.current ??= new AudioContext();
     await ctxRef.current.resume();
     if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+    localStorage.setItem("alertsAllowed", "1");
     setEnabled(true);
   };
+  // Asked once: remember the choice and silently re-unlock sound on the first tap of later visits.
+  useEffect(() => {
+    if (localStorage.getItem("alertsAllowed") !== "1") return;
+    ctxRef.current ??= new AudioContext();
+    setEnabled(true);
+    const wake = () => { void ctxRef.current?.resume(); };
+    wake();
+    const evs = ["pointerdown", "keydown", "touchstart"] as const;
+    evs.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    document.addEventListener("visibilitychange", wake);
+    return () => { evs.forEach((e) => window.removeEventListener(e, wake)); document.removeEventListener("visibilitychange", wake); };
+  }, []);
+  const [theme, setTheme] = useState("emerald");
+  useEffect(() => { const t = localStorage.getItem("theme"); if (t) setTheme(t); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.page = tab; }, [theme, tab]);
+  const pickTheme = (t: string) => { setTheme(t); localStorage.setItem("theme", t); };
   const test = () => {
     if (!ctxRef.current) return;
     playBeeps(ctxRef.current);
@@ -284,6 +301,15 @@ function Index() {
           <PremiumCard user={user} tier={tier} refresh={refreshTier} />
           {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
           <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-2xl text-primary">Theme</h2>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {([["emerald", "Emerald & Gold"], ["midnight", "Midnight Blue"], ["desert", "Desert Dawn"], ["aurora", "Aurora 2027"]] as const).map(([id, label]) => (
+                <button key={id} onClick={() => pickTheme(id)} aria-pressed={theme === id}
+                  className={`rounded-xl border p-3 text-sm ${theme === id ? "border-primary bg-accent font-semibold text-primary" : ""}`}>{label}</button>
+              ))}
+            </div>
+          </section>
+          <section className="rounded-2xl border bg-card p-5">
             <h2 className="font-display text-2xl">Muazzin</h2>
             <div role="radiogroup" className="mt-3 flex flex-col gap-2">
               {MUAZZINS.map((m) => (
@@ -363,7 +389,7 @@ function Index() {
             </ul>
             <button onClick={() => notify("ImanFitness reminder test", "Your reminders are working, in shaa Allah.")}
               className="mt-3 w-full rounded-xl border py-2 text-sm">Send a test notification</button>
-            {!enabled && <p className="mt-2 text-xs text-muted-foreground">Tap "Enable Notifications & Sound" first so reminders can reach you.</p>}
+            {!enabled && <p className="mt-2 text-xs text-muted-foreground">Tap "Enable Audio & Background Alerts" once so reminders can reach you.</p>}
           </section>
           <p className="text-center text-xs text-muted-foreground">10 seconds before each prayer you'll hear 3 warning beeps, then the Athan.</p>
         </div>

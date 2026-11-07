@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Monitor, ScrollText, HandHeart, Sparkles, ChevronLeft, CheckCircle2, CalendarDays } from "lucide-react";
-import { SalahTracker, HijriCalendar } from "@/components/TrackerCalendar";
-import { DUAS, HADITHS, NAMES } from "@/lib/content";
+import { Monitor, ScrollText, HandHeart, Sparkles, ChevronLeft, CheckCircle2, CalendarDays, BookOpenCheck, ListChecks } from "lucide-react";
+import { SalahTracker, HijriCalendar, HabitTrackers } from "@/components/TrackerCalendar";
+import { DUAS, HADITHS, NAMES, STUDY_TIPS } from "@/lib/content";
 
-type Sec = "menu" | "hadith" | "duas" | "names" | "tracker" | "calendar";
+type Sec = "menu" | "hadith" | "duas" | "names" | "tracker" | "calendar" | "habits" | "study";
 
 export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
   const [sec, setSec] = useState<Sec>("menu");
@@ -21,6 +21,8 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
         {([
           ["display", "Athan Display", "Full-screen clock & prayer board", Monitor],
           ["tracker", "Salah Tracker", "Log your 5 daily prayers & streak", CheckCircle2],
+          ["habits", "Daily Trackers", "Quran, dhikr, study, water, fasting", ListChecks],
+          ["study", "Study Tips", `${STUDY_TIPS.length} tips for focused learning`, BookOpenCheck],
           ["calendar", "Hijri Calendar", "Islamic dates & special days", CalendarDays],
           ["hadith", "Hadiths", `${HADITHS.length} authentic narrations`, ScrollText],
           ["duas", "Duas", `${DUAS.length} daily supplications`, HandHeart],
@@ -39,7 +41,7 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <button onClick={() => setSec("menu")} className="flex items-center gap-1 text-sm text-primary"><ChevronLeft size={16} /> Back</button>
-      {sec === "tracker" ? <SalahTracker /> : sec === "calendar" ? <HijriCalendar /> : list ? list.map((x, i) => (
+      {sec === "tracker" ? <SalahTracker /> : sec === "calendar" ? <HijriCalendar /> : sec === "habits" ? <HabitTrackers /> : sec === "study" ? STUDY_TIPS.map((t) => <article key={t.title} className="rounded-2xl border bg-card p-5"><h3 className="font-display text-lg text-primary">{t.title}</h3><p className="mt-1 text-sm">{t.tip}</p></article>) : list ? list.map((x, i) => (
         <article key={i} className="rounded-2xl border bg-card p-5">
           {x.title && <h3 className="font-display text-lg text-primary">{x.title}</h3>}
           <p dir="rtl" className="mt-2 font-display text-2xl leading-loose">{x.ar}</p>
