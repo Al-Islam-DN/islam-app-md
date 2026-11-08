@@ -9,3 +9,7 @@
 - [x] Beta tester note: email al-islam-md@agentmail.to
 - [ ] Stripe checkout — blocked pending payment setup; use built-in Stripe payments, not a private-key request
 - [x] Salah Tracker + Hijri Calendar
+- [x] First-visit tour with Settings replay
+- [x] Weekly prayer and habit progress
+- [x] Save favourite hadiths and duas
+- [x] Verify new features on phone and desktop

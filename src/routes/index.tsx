@@ -13,6 +13,8 @@ import { Splash } from "@/components/Splash";
 import { PremiumCard } from "@/components/PremiumCard";
 import { useTier, hasBasic } from "@/hooks/use-tier";
 import logoAsset from "@/assets/imanfitness-logo.png.asset.json";
+import { AppTour } from "@/components/AppTour";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,6 +40,7 @@ type Tab = "prayer" | "quran" | "masjid" | "alarms" | "more" | "settings";
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
+  const [tourReplay, setTourReplay] = useState(0);
   const [today, setToday] = useState<DayData | null>(null);
   const [place, setPlace] = useState("Locating…");
   const [muazzin, setMuazzin] = useState<MuazzinId>("makkah");
@@ -298,6 +301,7 @@ function Index() {
 
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
+          <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay app tour</Button>
           <PremiumCard user={user} tier={tier} refresh={refreshTier} />
           {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
           <section className="rounded-2xl border bg-card p-5">
@@ -447,6 +451,7 @@ function Index() {
 
       <p className="mt-10 text-center text-xs tracking-[0.25em] text-primary">( MADE BY AL-ISLAM MD )</p>
       <Splash />
+      <AppTour replay={tourReplay} onTabChange={setTab} />
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <div className="mx-auto grid max-w-md grid-cols-6">
           {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
