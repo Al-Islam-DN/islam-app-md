@@ -302,12 +302,13 @@ function Index() {
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay app tour</Button>
+          <Button variant="outline" className="justify-start gap-2" onClick={() => { const d = { title: "ImanFitness", text: "Prayer times, Athan & Quran — ImanFitness", url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(d.url); }}>Share ImanFitness with friends</Button>
           <PremiumCard user={user} tier={tier} refresh={refreshTier} />
           {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
           <section className="rounded-2xl border bg-card p-5">
             <h2 className="font-display text-2xl text-primary">Theme</h2>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              {([["emerald", "Emerald & Gold"], ["midnight", "Midnight Blue"], ["desert", "Desert Dawn"], ["aurora", "Aurora 2027"]] as const).map(([id, label]) => (
+              {([["emerald", "Emerald & Gold"], ["midnight", "Midnight Blue"], ["desert", "Desert Dawn"], ["aurora", "Aurora 2027"], ["rose", "Rose Madinah"], ["night", "Laylat Night"]] as const).map(([id, label]) => (
                 <button key={id} onClick={() => pickTheme(id)} aria-pressed={theme === id}
                   className={`rounded-xl border p-3 text-sm ${theme === id ? "border-primary bg-accent font-semibold text-primary" : ""}`}>{label}</button>
               ))}
