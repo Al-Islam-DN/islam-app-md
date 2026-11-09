@@ -309,6 +309,12 @@ function Index() {
         <div className="flex flex-col gap-5">
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay app tour</Button>
           <Button variant="outline" className="justify-start gap-2" onClick={() => { const d = { title: "ImanFitness", text: "Prayer times, Athan & Quran — ImanFitness", url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(d.url); }}>Share ImanFitness with friends</Button>
+          <div className="grid grid-cols-4 gap-2">
+            {([["WhatsApp", "https://wa.me/?text="], ["SMS", "sms:?&body="], ["Email", "mailto:?subject=ImanFitness&body="], ["X", "https://x.com/intent/post?text="]] as const).map(([label, base]) => (
+              <a key={label} href={base + encodeURIComponent(`Assalamu alaikum! Try ImanFitness — prayer times, Athan & Quran: https://islam-app-md.lovable.app/?utm_source=${label.toLowerCase()}&utm_medium=social`)} target="_blank" rel="noopener noreferrer"
+                className="rounded-xl border p-2 text-center text-xs hover:border-primary">{label}</a>
+            ))}
+          </div>
           <PremiumCard user={user} tier={tier} refresh={refreshTier} />
           {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
           <section className="rounded-2xl border bg-card p-5">
