@@ -234,6 +234,12 @@ function Index() {
 
       {tab === "prayer" && (
         <div className="flex flex-col gap-5">
+          {tier === "free" && (
+            <button onClick={() => setTab("settings")} className="rounded-2xl border border-primary/50 bg-secondary p-4 text-left">
+              <span className="block font-display text-lg text-primary">✨ Try Ihsan</span>
+              <span className="block text-xs text-muted-foreground">Mic Mode, Quran Tester & recitation practice. Beta testers: email al-islam-md@agentmail.to</span>
+            </button>
+          )}
           <div className="text-center text-sm">
             <p>{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <p className="font-display text-lg text-primary">{today?.hijri ?? "…"}</p>
