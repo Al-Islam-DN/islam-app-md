@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "ImanFitness – Prayer Times, Athan & Quran App" },
-      { name: "description", content: "Free Muslim app: accurate prayer times, Athan alerts, Quran recitation with 11 reciters, duas, hadiths, Qibla-ready salah tracker and Hijri calendar." },
+      { name: "description", content: "Free Muslim app: accurate prayer times, Athan alerts, Quran recitation with 11 reciters, duas, hadiths, salah tracker and Hijri calendar." },
       { property: "og:title", content: "ImanFitness – Athan & Quran" },
       { property: "og:description", content: "Prayer times, Athan alerts, Quran streaming and Tasbih counter." },
       { property: "og:type", content: "website" },
