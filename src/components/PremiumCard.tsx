@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Crown, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ownerUnlock } from "@/lib/premium.functions";
+import { createCheckout, syncSubscription, openPortal } from "@/lib/stripe.functions";
 import type { Tier } from "@/hooks/use-tier";
 import type { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { PLANS, tierName } from "@/lib/plans";
+import { PLANS, tierName, type PriceKey } from "@/lib/plans";
 
 
 export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: Tier; refresh: () => void }) {
@@ -18,6 +19,34 @@ export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: 
   const [plan, setPlan] = useState<"basic" | "nitro">("nitro");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const checkout = useServerFn(createCheckout);
+  const sync = useServerFn(syncSubscription);
+  const portal = useServerFn(openPortal);
+  const [payMsg, setPayMsg] = useState("");
+  const [paying, setPaying] = useState<string | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    sync().then(() => refresh()).catch(() => {});
+    if (window.location.search.includes("checkout=success")) setPayMsg("Thank you! Your plan is being activated.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+  const pay = async (price: PriceKey) => {
+    setPayMsg(""); setPaying(price);
+    try { const r = await checkout({ data: { price } }); window.location.href = r.url; }
+    catch (e) { setPayMsg(e instanceof Error ? e.message : "Could not start checkout"); setPaying(null); }
+  };
+  const manage = async () => {
+    setPayMsg("");
+    try { const r = await portal(); window.location.href = r.url; }
+    catch (e) { setPayMsg(e instanceof Error ? e.message : "Could not open billing"); }
+  };
+  const recheck = async () => {
+    setPayMsg("Checking…");
+    try { const r = await sync(); refresh(); setPayMsg(r.tier ? `Active: ${tierName(r.tier)}` : "No active subscription found"); }
+    catch { setPayMsg("Could not check right now"); }
+  };
 
   const doUnlock = async () => {
     setMsg("");
@@ -48,10 +77,23 @@ export function PremiumCard({ user, tier, refresh }: { user: User | null; tier: 
             <p className="text-sm">{p.month}/mo</p>
             <p className="text-xs text-muted-foreground">or {p.year}/yr</p>
             <ul className="mt-2 space-y-1 text-xs">{p.perks.map((x) => <li key={x}>• {x}</li>)}</ul>
+            {user ? (
+              <div className="mt-3 flex flex-col gap-1">
+                <Button size="sm" disabled={!!paying} onClick={() => pay(`${p.id}_month` as PriceKey)}>{paying === `${p.id}_month` ? "Opening…" : `Pay ${p.month}/mo`}</Button>
+                <Button size="sm" variant="outline" disabled={!!paying} onClick={() => pay(`${p.id}_year` as PriceKey)}>{paying === `${p.id}_year` ? "Opening…" : `Pay ${p.year}/yr`}</Button>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Card checkout is not available yet. Beta testers get Ihsan free — email <b>al-islam-md@agentmail.to</b> for approval, then sign in with that same email.</p>
+      {user && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={manage}>Manage subscription</Button>
+          <Button size="sm" variant="ghost" onClick={recheck}>Refresh status</Button>
+        </div>
+      )}
+      {payMsg && <p role="status" className="mt-2 text-xs text-primary">{payMsg}</p>}
+      <p className="mt-3 text-xs text-muted-foreground">Secure card payment by Stripe. Beta testers get Ihsan free — email <b>al-islam-md@agentmail.to</b> for approval, then sign in with that same email.</p>
       <Button variant="ghost" size="sm" onClick={() => setOpen(!open)} className="mt-3"><Lock size={12} /> Owner Unlock</Button>
       {open && (
         <div className="mt-2 flex flex-col gap-2 rounded-xl border p-3">
