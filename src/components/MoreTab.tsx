@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Monitor, ScrollText, HandHeart, Sparkles, ChevronLeft, CheckCircle2, CalendarDays, BookOpenCheck, ListChecks, Bookmark, ChartNoAxesCombined, Timer } from "lucide-react";
+import { Monitor, ScrollText, HandHeart, Sparkles, ChevronLeft, CheckCircle2, CalendarDays, BookOpenCheck, ListChecks, Bookmark, ChartNoAxesCombined, Timer, Calculator } from "lucide-react";
+import { ZakatCalculator } from "@/components/ZakatCalculator";
 import { SalahTracker, HijriCalendar, HabitTrackers } from "@/components/TrackerCalendar";
 import { DUAS, HADITHS, NAMES, STUDY_TIPS } from "@/lib/content";
 import { Button } from "@/components/ui/button";
 import { WeeklyProgress } from "@/components/WeeklyProgress";
 import { StudyTimer } from "@/components/StudyTimer";
 
-type Sec = "menu" | "hadith" | "duas" | "names" | "tracker" | "calendar" | "habits" | "study" | "weekly" | "saved" | "timer";
+type Sec = "menu" | "hadith" | "duas" | "names" | "tracker" | "calendar" | "habits" | "study" | "weekly" | "saved" | "timer" | "zakat";
 
 export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
   const [sec, setSec] = useState<Sec>("menu");
@@ -37,6 +38,7 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
           ["weekly", "Weekly Progress", "Salah, Quran, dhikr, study & fasting", ChartNoAxesCombined],
           ["saved", "Saved Hadiths & Duas", `${saved.length} favourites`, Bookmark],
           ["timer", "Study Timer", "Focus sessions: 15, 25 or 45 min", Timer],
+          ["zakat", "Zakat Calculator", "Work out your 2.5% Zakat", Calculator],
           ["study", "Study Tips", `${STUDY_TIPS.length} tips for focused learning`, BookOpenCheck],
           ["calendar", "Hijri Calendar", "Islamic dates & special days", CalendarDays],
           ["hadith", "Hadiths", `${HADITHS.length} authentic narrations`, ScrollText],
@@ -57,7 +59,7 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
     <div className="flex flex-col gap-4">
       <Button variant="ghost" onClick={() => setSec("menu")} className="w-fit gap-1 text-primary"><ChevronLeft size={16} /> Back</Button>
       {sec === "saved" && list?.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No saved hadiths or duas yet.</p>}
-      {sec === "timer" ? <StudyTimer /> : sec === "weekly" ? <WeeklyProgress /> : sec === "tracker" ? <SalahTracker /> : sec === "calendar" ? <HijriCalendar /> : sec === "habits" ? <HabitTrackers /> : sec === "study" ? STUDY_TIPS.map((t) => <article key={t.title} className="rounded-2xl border bg-card p-5"><h3 className="font-display text-lg text-primary">{t.title}</h3><p className="mt-1 text-sm">{t.tip}</p></article>) : list ? list.map((x, i) => (
+      {sec === "zakat" ? <ZakatCalculator /> : sec === "timer" ? <StudyTimer /> : sec === "weekly" ? <WeeklyProgress /> : sec === "tracker" ? <SalahTracker /> : sec === "calendar" ? <HijriCalendar /> : sec === "habits" ? <HabitTrackers /> : sec === "study" ? STUDY_TIPS.map((t) => <article key={t.title} className="rounded-2xl border bg-card p-5"><h3 className="font-display text-lg text-primary">{t.title}</h3><p className="mt-1 text-sm">{t.tip}</p></article>) : list ? list.map((x, i) => (
         <article key={i} className="rounded-2xl border bg-card p-5">
           {x.title && <h3 className="font-display text-lg text-primary">{x.title}</h3>}
           <p dir="rtl" className="mt-2 font-display text-2xl leading-loose">{x.ar}</p>
