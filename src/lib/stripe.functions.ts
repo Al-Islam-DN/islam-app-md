@@ -11,7 +11,7 @@ async function stripe(path: string, method: "GET" | "POST", params?: Record<stri
   const res = await fetch(url, {
     method,
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Stripe-Version": "2025-08-27.basil" },
-    body: method === "POST" ? body : undefined,
+    body: method === "POST" && body ? body : null,
   });
   const json = (await res.json()) as any;
   if (!res.ok) { console.error("[stripe]", path, json?.error?.message); throw new Error("Payment service error"); }
@@ -47,7 +47,7 @@ export const createCheckout = createServerFn({ method: "POST" })
       cancel_url: `${origin}/?checkout=cancel`,
       client_reference_id: context.userId,
     };
-    if (customer) params.customer = customer; else params.customer_email = email;
+    if (customer) params["customer"] = customer; else params["customer_email"] = email;
     const s = await stripe("checkout/sessions", "POST", params);
     return { url: s.url as string };
   });
