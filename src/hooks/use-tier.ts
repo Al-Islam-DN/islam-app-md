@@ -6,9 +6,11 @@ import { parseTier } from "@/lib/plans";
 export { hasBasic } from "@/lib/plans";
 export type { Tier } from "@/lib/plans";
 import type { Tier } from "@/lib/plans";
+import { useAppMintIAP } from "@/hooks/use-appmint-iap";
 
 
 export function useTier() {
+  const { owned: googlePlayOwned } = useAppMintIAP();
   const [user, setUser] = useState<User | null>(null);
   const [tier, setTier] = useState<Tier>("free");
   const generation = useRef(0);
@@ -29,5 +31,7 @@ export function useTier() {
     });
     return () => { generation.current++; data.subscription.unsubscribe(); };
   }, []);
-  return { user, tier, refresh };
+  // Native ownership gates on-device tools only. Server endpoints still require
+  // the authenticated tier RPC; never send client ownership as proof to them.
+  return { user, tier: googlePlayOwned ? "nitro" as const : tier, refresh };
 }

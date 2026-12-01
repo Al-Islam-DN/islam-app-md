@@ -13,3 +13,7 @@
 - [x] Weekly prayer and habit progress
 - [x] Save favourite hadiths and duas
 - [x] Verify new features on phone and desktop
+- [x] AppMint monthly purchase routing and native ownership restore for on-device premium tools
+- [x] Use supplied Android package for Google Play subscription management
+- [ ] Verify a real Google Play purchase in a Play-installed AppMint build (requires the user's Android app)
+- [ ] Restore server-side recitation entitlement from Google Play (package supplied; requires purchase-token support and Play verification credentials)

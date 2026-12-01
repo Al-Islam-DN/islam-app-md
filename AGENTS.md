@@ -11,6 +11,8 @@
 
 - Keep premium plan presentation in `src/lib/plans.ts`; preserve persisted tier IDs so renaming a plan never revokes existing grants.
 - Resolve premium access from the authenticated tier RPC and ignore stale session responses; client metadata is not an entitlement source.
+- AppMint `premium_monthly` ownership gates on-device Ihsan tools through a separate launch/resume observer; server entitlements remain RPC-only because browser bridge claims cannot verify paid server access.
+- Route Android subscription taps through the available AppMint bridge and web taps through unchanged Stripe checkout; never grant access from buy results or persist native ownership.
 - Recitation uploads use an authenticated, entitlement-checked streaming server route; word-match feedback is practice support, never a tajweed assessment.
 - Keep tour lifecycle in AppTour and reuse the main tab state; never request notification or microphone permission from the tour.
 - Weekly progress reads the existing device tracker logs through shared calendar-day calculations; bookmarks use content identities rather than array positions.
