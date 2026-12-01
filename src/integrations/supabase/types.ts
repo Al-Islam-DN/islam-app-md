@@ -21,6 +21,7 @@ export type Database = {
           id: string
           tier: Database["public"]["Enums"]["plan_tier"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -46,6 +47,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           current_period_end?: string | null
           id?: string
@@ -73,7 +75,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_my_tier: { Args: never; Returns: string }
+      get_my_tier: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       plan_tier: "basic" | "nitro"
