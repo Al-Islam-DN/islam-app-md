@@ -23,6 +23,7 @@ export default defineConfig({
         manifest: false, // manifest is served from public/manifest.webmanifest
         devOptions: { enabled: false },
         workbox: {
+          importScripts: ["/sw-notify.js"],
           navigateFallback: "/index.html",
           navigateFallbackDenylist: [/^\/~oauth/, /^\/api\//],
           runtimeCaching: [

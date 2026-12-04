@@ -14,6 +14,8 @@ import { PremiumCard } from "@/components/PremiumCard";
 import { useTier, hasBasic } from "@/hooks/use-tier";
 import logoAsset from "@/assets/imanfitness-logo.png.asset.json";
 import { AppTour } from "@/components/AppTour";
+import { BackgroundCenter } from "@/components/BackgroundCenter";
+import { showAppNotification } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -97,7 +99,7 @@ function Index() {
   const saveAlarms = (a: Alarm[]) => { setAlarms(a); localStorage.setItem("alarms", JSON.stringify(a)); };
 
   const notify = (title: string, body: string) => {
-    if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+    void showAppNotification(title, body, title);
   };
 
   const stop = () => {
@@ -137,8 +139,12 @@ function Index() {
   const progress = next ? 1 - remaining / (next.at.getTime() - next.prev.getTime()) : 0;
 
   useEffect(() => {
-    if (!next || !enabled || !ctxRef.current || prayerOn[next.name] === false) return;
+    if (!next || !enabled || prayerOn[next.name] === false) return;
     const key = `${next.name}-${next.at.getTime()}`;
+    if (!ctxRef.current) {
+      if (remaining <= 1000 && !fired.current.has(key + "a")) { fired.current.add(key + "a"); notify(`Time for ${next.name}`, "It's time to pray."); }
+      return;
+    }
     if (beepsOn && remaining <= 10000 && remaining > 8000 && !fired.current.has(key + "b")) {
       fired.current.add(key + "b");
       playBeeps(ctxRef.current);
@@ -307,6 +313,7 @@ function Index() {
 
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
+          <BackgroundCenter onEnable={enable} />
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay app tour</Button>
           <Button variant="outline" className="justify-start gap-2" onClick={() => { const d = { title: "ImanFitness", text: "Prayer times, Athan & Quran — ImanFitness", url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(d.url); }}>Share ImanFitness with friends</Button>
           <div className="grid grid-cols-4 gap-2">
