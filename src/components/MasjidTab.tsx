@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays, MapPin, Plus, Search, X } from "lucide-react";
 
 export type Masjid = {
@@ -73,9 +74,14 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   useEffect(() => {
     try { setMine(JSON.parse(localStorage.getItem(LS_MINE) ?? "[]")); } catch { /* ignore */ }
     setChoice(localStorage.getItem(LS_CHOICE));
+    void supabase.from("masjids").select("id,name,area,iqamah,event").eq("status", "approved").then(({ data }) => {
+      setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: r.event ? [{ title: r.event, when: "See notice board" }] : [] })));
+    });
   }, []);
+  const [approved, setApproved] = useState<Masjid[]>([]);
+  const [sent, setSent] = useState("");
 
-  const all = useMemo(() => [...STARTERS, ...mine], [mine]);
+  const all = useMemo(() => [...STARTERS, ...approved, ...mine], [approved, mine]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return all;
@@ -112,6 +118,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       events: fEvent.trim() ? [{ title: fEvent.trim().slice(0, 120), when: "See notice board" }] : [],
       mine: true,
     };
+    void supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return setSent("Saved on this device. Sign in to send it to ImanFitness for approval.");
+      const { error } = await supabase.from("masjids").insert({ name: m.name, area: m.area, iqamah: m.iqamah, event: fEvent.trim().slice(0, 120) || null });
+      setSent(error ? "Couldn't send for approval. Try again later." : "Sent to ImanFitness for review — it appears for everyone once approved.");
+    });
     const next = [...mine, m];
     setMine(next);
     localStorage.setItem(LS_MINE, JSON.stringify(next));
@@ -140,6 +151,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         className="glow flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground active:scale-[0.98]">
         <Plus size={20} /> Add Your Masjid to ImanFitness{!canAdd && " 🔒"}
       </button>
+      {sent && <p role="status" className="text-center text-sm text-primary">{sent}</p>}
 
       <label className="flex items-center gap-2 rounded-2xl border bg-card px-4 py-3">
         <Search size={18} className="shrink-0 text-muted-foreground" />

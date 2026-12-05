@@ -1,0 +1,100 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/staff")({
+  head: () => ({ meta: [{ title: "Employee – ImanFitness" }, { name: "robots", content: "noindex" }] }),
+  component: StaffPage,
+});
+
+type M = { id: string; name: string; area: string; event: string | null; status: string; created_at: string };
+type P = { id: string; email: string | null; display_name: string | null; phone: string | null; created_at: string };
+
+function StaffPage() {
+  const [state, setState] = useState<"loading" | "out" | "denied" | "ok">("loading");
+  const [tab, setTab] = useState<"masjids" | "users" | "web">("masjids");
+  const [masjids, setMasjids] = useState<M[]>([]);
+  const [users, setUsers] = useState<P[]>([]);
+
+  const load = async () => {
+    const [m, u] = await Promise.all([
+      supabase.from("masjids").select("id,name,area,event,status,created_at").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id,email,display_name,phone,created_at").order("created_at", { ascending: false }),
+    ]);
+    setMasjids(m.data ?? []); setUsers(u.data ?? []);
+  };
+  useEffect(() => {
+    void (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return setState("out");
+      const { data: ok } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "staff" });
+      if (!ok) return setState("denied");
+      setState("ok"); await load();
+    })();
+  }, []);
+  const setStatus = async (id: string, status: "approved" | "declined" | "pending") => {
+    await supabase.from("masjids").update({ status }).eq("id", id); await load();
+  };
+
+  if (state === "loading") return <p className="p-6 text-center text-sm text-muted-foreground">Loading…</p>;
+  if (state !== "ok") return (
+    <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 p-6 text-center">
+      <h1 className="font-display text-3xl text-primary">Employee area</h1>
+      <p className="text-sm text-muted-foreground">{state === "out" ? "Sign in with your employee account." : "This account doesn't have employee access."}</p>
+      <Link to="/auth" className="rounded-xl bg-primary py-2.5 font-semibold text-primary-foreground">Employee sign in</Link>
+      <Link to="/" className="text-xs text-muted-foreground">← Back to app</Link>
+    </div>
+  );
+  const pending = masjids.filter((m) => m.status === "pending").length;
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <h1 className="truncate font-display text-2xl text-primary">ImanFitness Employee</h1>
+        <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut().then(() => setState("out"))}>Sign out</Button>
+      </header>
+      <div className="grid grid-cols-3 gap-2">
+        {(["masjids", "users", "web"] as const).map((t) => (
+          <Button key={t} variant={tab === t ? "default" : "outline"} onClick={() => setTab(t)}>
+            {t === "masjids" ? `Masjids${pending ? ` (${pending})` : ""}` : t === "users" ? "Users" : "Website"}
+          </Button>
+        ))}
+      </div>
+      {tab === "masjids" && (masjids.length === 0 ? <p className="text-sm text-muted-foreground">No masjid submissions yet.</p> :
+        masjids.map((m) => (
+          <article key={m.id} className="rounded-2xl border bg-card p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <div className="min-w-0"><h2 className="truncate font-semibold">{m.name}</h2><p className="text-xs text-muted-foreground">{m.area} · {new Date(m.created_at).toLocaleDateString()}</p></div>
+              <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs capitalize">{m.status}</span>
+            </div>
+            {m.event && <p className="mt-2 text-sm">📣 {m.event}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {m.status !== "approved" && <Button size="sm" onClick={() => void setStatus(m.id, "approved")}>Accept</Button>}
+              {m.status !== "declined" && <Button size="sm" variant="outline" onClick={() => void setStatus(m.id, "declined")}>Decline</Button>}
+            </div>
+          </article>
+        )))}
+      {tab === "users" && (users.length === 0 ? <p className="text-sm text-muted-foreground">No users yet.</p> :
+        users.map((u) => (
+          <article key={u.id} className="rounded-2xl border bg-card p-4">
+            <p className="truncate font-semibold">{u.display_name || u.email || "User"}</p>
+            <p className="truncate text-xs text-muted-foreground">{u.email} {u.phone ? `· ${u.phone}` : "· no phone"}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {u.email && <Button asChild size="sm" variant="outline"><a href={`mailto:${u.email}`}>Email</a></Button>}
+              {u.phone && <Button asChild size="sm" variant="outline"><a href={`tel:${u.phone}`}>Call</a></Button>}
+              {u.phone && <Button asChild size="sm" variant="outline"><a href={`sms:${u.phone}`}>Text</a></Button>}
+              {u.phone && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${u.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+            </div>
+          </article>
+        )))}
+      {tab === "web" && (
+        <section className="grid grid-cols-2 gap-3">
+          {[["Users", users.length], ["With phone", users.filter((u) => u.phone).length], ["Pending masjids", pending], ["Approved masjids", masjids.filter((m) => m.status === "approved").length]].map(([k, v]) => (
+            <div key={k} className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="text-2xl font-bold">{v}</p></div>
+          ))}
+          <Button asChild variant="outline" className="col-span-2"><a href="https://islam-app-md.lovable.app" target="_blank" rel="noreferrer">Open live website</a></Button>
+        </section>
+      )}
+    </div>
+  );
+}

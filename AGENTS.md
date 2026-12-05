@@ -16,3 +16,5 @@
 - Recitation uploads use an authenticated, entitlement-checked streaming server route; word-match feedback is practice support, never a tajweed assessment.
 - Keep tour lifecycle in AppTour and reuse the main tab state; never request notification or microphone permission from the tour.
 - Weekly progress reads the existing device tracker logs through shared calendar-day calculations; bookmarks use content identities rather than array positions.
+- Staff access comes only from `public.user_roles` via `has_role`; the employee email is granted staff by an auth trigger after email confirmation, never by client checks.
+- User-submitted masjids live in `public.masjids` (pending→approved/declined by staff); only approved rows are public, device-local masjids remain a fallback.

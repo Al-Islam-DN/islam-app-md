@@ -24,17 +24,22 @@ function AuthPage() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [phone, setPhone] = useState("");
   const [msg, setMsg] = useState("");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg("");
     if (mode === "up") {
-      const { error } = await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: window.location.origin } });
+      const { error } = await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: window.location.origin, data: phone.trim() ? { phone: phone.trim().slice(0, 30) } : {} } });
       setMsg(error ? error.message : "Check your email to confirm your account, then sign in.");
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
-      if (error) setMsg(error.message); else nav({ to: "/" });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw });
+      if (error) return setMsg(error.message);
+      const ph = phone.trim() || (data.user?.user_metadata?.["phone"] as string | undefined);
+      if (ph && data.user) await supabase.from("profiles").upsert({ id: data.user.id, email: data.user.email ?? null, phone: ph.slice(0, 30) });
+      const { data: staff } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "staff" });
+      nav({ to: staff ? "/staff" : "/" });
     }
   };
   const google = async () => {
@@ -53,12 +58,14 @@ function AuthPage() {
       <form onSubmit={submit} className="flex flex-col gap-3">
         <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
         <input type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
+        <input type="tel" placeholder="Phone number (optional, so we can contact you)" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
         <button className="rounded-xl bg-primary py-2.5 font-semibold text-primary-foreground">{mode === "in" ? "Sign in" : "Sign up"}</button>
       </form>
       {msg && <p className="text-center text-sm text-primary">{msg}</p>}
       <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="text-sm text-muted-foreground underline">
         {mode === "in" ? "No account? Sign up" : "Have an account? Sign in"}
       </button>
+      <button onClick={() => nav({ to: "/staff" })} className="text-xs text-muted-foreground underline">Employee sign in</button>
       <button onClick={() => nav({ to: "/" })} className="text-xs text-muted-foreground">← Back to app</button>
     </div>
   );

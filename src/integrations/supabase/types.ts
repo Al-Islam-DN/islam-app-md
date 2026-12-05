@@ -36,6 +36,65 @@ export type Database = {
         }
         Relationships: []
       }
+      masjids: {
+        Row: {
+          area: string
+          created_at: string
+          event: string | null
+          id: string
+          iqamah: NonNullable<Json>
+          name: string
+          status: string
+          submitted_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          created_at?: string
+          event?: string | null
+          id?: string
+          iqamah?: NonNullable<Json>
+          name: string
+          status?: string
+          submitted_by?: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          event?: string | null
+          id?: string
+          iqamah?: NonNullable<Json>
+          name?: string
+          status?: string
+          submitted_by?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          phone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+          phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          phone?: string | null
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           current_period_end: string | null
@@ -70,14 +129,41 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       get_my_tier: { Args: Record<PropertyKey, never>; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      app_role: "staff"
       plan_tier: "basic" | "nitro"
     }
     CompositeTypes: {
@@ -206,6 +292,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["staff"],
       plan_tier: ["basic", "nitro"],
     },
   },

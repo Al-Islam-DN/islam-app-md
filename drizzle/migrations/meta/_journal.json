@@ -8,6 +8,13 @@
       "when": 1791508623686,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796429420391,
+      "tag": "0001_staff_profiles_masjids",
+      "breakpoints": true
     }
   ]
 }
