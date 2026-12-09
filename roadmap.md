@@ -1,5 +1,10 @@
 # Roadmap — Premium (Basic / Ihsan)
 
+- [ ] Firebase web push permission, private device registration, and test delivery
+- [ ] Background prayer alerts and custom reminder scheduling
+- [ ] Automatic masjid approval/decline and announcement alerts
+- [ ] Verify push flows (real delivery requires browser Firebase configuration)
+
 - [x] Enable Lovable Cloud
 - [x] Verify sign-in and signed-in premium access
 - [x] Rename the higher plan to Ihsan; preserve existing grants and prices
