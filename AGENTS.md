@@ -18,3 +18,6 @@
 - Weekly progress reads the existing device tracker logs through shared calendar-day calculations; bookmarks use content identities rather than array positions.
 - Staff access comes only from `public.user_roles` via `has_role`; the employee email is granted staff by an auth trigger after email confirmation, never by client checks.
 - User-submitted masjids live in `public.masjids` (pending→approved/declined by staff); only approved rows are public, device-local masjids remain a fallback.
+- Firebase push uses a separate notification-only worker scope; authenticated device registration and server-only delivery preserve the offline worker and keep tokens private.
+- Prayer push schedules use device-local calendar dates and saved preferences; durable queue claims prevent concurrent duplicate sends, and the single timed dispatcher bounds stale alerts and retries.
+- Masjid employees are assigned by staff in a separate membership table; they manage only their masjid's events and five validated Iqamah times, never submission approval or user contacts.

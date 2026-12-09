@@ -2,39 +2,58 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useServerFn } from "@tanstack/react-start";
+import { updateMasjidWithPush } from "@/lib/push.functions";
+import { MasjidEmployeeEditor, type StaffEvent } from "@/components/MasjidEmployeeEditor";
 
 export const Route = createFileRoute("/staff")({
-  head: () => ({ meta: [{ title: "Employee – ImanFitness" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Employee – ImanFitness" }, { name: "robots", content: "noindex" }, { name: "description", content: "Authorized ImanFitness employee masjid management." }, { property: "og:title", content: "ImanFitness Employee Area" }, { property: "og:description", content: "Secure masjid events, Iqamah times and submission review." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: StaffPage,
 });
 
-type M = { id: string; name: string; area: string; event: string | null; status: string; created_at: string };
+type M = { id: string; name: string; area: string; event: string | null; status: string; created_at: string; iqamah: Record<string,string>; masjid_events: StaffEvent[] };
 type P = { id: string; email: string | null; display_name: string | null; phone: string | null; created_at: string };
 
 function StaffPage() {
+  const updateMasjid = useServerFn(updateMasjidWithPush);
+  const [globalStaff, setGlobalStaff] = useState(false);
+  const [message, setMessage] = useState("");
   const [state, setState] = useState<"loading" | "out" | "denied" | "ok">("loading");
   const [tab, setTab] = useState<"masjids" | "users" | "web">("masjids");
   const [masjids, setMasjids] = useState<M[]>([]);
   const [users, setUsers] = useState<P[]>([]);
 
-  const load = async () => {
-    const [m, u] = await Promise.all([
-      supabase.from("masjids").select("id,name,area,event,status,created_at").order("created_at", { ascending: false }),
-      supabase.from("profiles").select("id,email,display_name,phone,created_at").order("created_at", { ascending: false }),
-    ]);
-    setMasjids(m.data ?? []); setUsers(u.data ?? []);
+  const load = async (isStaff = globalStaff) => {
+    let query = supabase.from("masjids").select("id,name,area,event,status,created_at,iqamah,masjid_events(id,title,when_text)").order("created_at", { ascending: false });
+    if (!isStaff) {
+      const { data: assignments, error } = await supabase.from("masjid_employees").select("masjid_id");
+      if (error) throw error;
+      query = query.in("id", (assignments ?? []).map(a => a.masjid_id));
+    }
+    const m = await query;
+    if (m.error) throw m.error;
+    setMasjids((m.data ?? []).map(row => ({ ...row, iqamah: row.iqamah as Record<string,string> })));
+    if (isStaff) {
+      const u = await supabase.from("profiles").select("id,email,display_name,phone,created_at").order("created_at", { ascending: false });
+      if (u.error) throw u.error;
+      setUsers(u.data ?? []);
+    } else setUsers([]);
   };
   useEffect(() => {
     void (async () => {
       const { data } = await supabase.auth.getUser();
       if (!data.user) return setState("out");
       const { data: ok } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "staff" });
-      if (!ok) return setState("denied");
-      setState("ok"); await load();
-    })();
+      if (!ok) {
+        const { data: memberships } = await supabase.from("masjid_employees").select("id").eq("user_id", data.user.id).limit(1);
+        if (!memberships?.length) return setState("denied");
+      }
+      setGlobalStaff(!!ok); await load(!!ok); setState("ok");
+    })().catch(() => { setMessage("Employee details could not load. Please refresh and try again."); setState("denied"); });
   }, []);
   const setStatus = async (id: string, status: "approved" | "declined" | "pending") => {
-    await supabase.from("masjids").update({ status }).eq("id", id); await load();
+    try { await updateMasjid({ data: { id, status } }); await load(); }
+    catch { setMessage("Could not update this submission. Please try again."); }
   };
 
   if (state === "loading") return <p className="p-6 text-center text-sm text-muted-foreground">Loading…</p>;
@@ -53,13 +72,14 @@ function StaffPage() {
         <h1 className="truncate font-display text-2xl text-primary">ImanFitness Employee</h1>
         <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut().then(() => setState("out"))}>Sign out</Button>
       </header>
-      <div className="grid grid-cols-3 gap-2">
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {globalStaff && <div className="grid grid-cols-3 gap-2">
         {(["masjids", "users", "web"] as const).map((t) => (
           <Button key={t} variant={tab === t ? "default" : "outline"} onClick={() => setTab(t)}>
             {t === "masjids" ? `Masjids${pending ? ` (${pending})` : ""}` : t === "users" ? "Users" : "Website"}
           </Button>
         ))}
-      </div>
+      </div>}
       {tab === "masjids" && (masjids.length === 0 ? <p className="text-sm text-muted-foreground">No masjid submissions yet.</p> :
         masjids.map((m) => (
           <article key={m.id} className="rounded-2xl border bg-card p-4">
@@ -68,10 +88,11 @@ function StaffPage() {
               <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs capitalize">{m.status}</span>
             </div>
             {m.event && <p className="mt-2 text-sm">📣 {m.event}</p>}
-            <div className="mt-3 flex flex-wrap gap-2">
+            {globalStaff && <div className="mt-3 flex flex-wrap gap-2">
               {m.status !== "approved" && <Button size="sm" onClick={() => void setStatus(m.id, "approved")}>Accept</Button>}
               {m.status !== "declined" && <Button size="sm" variant="outline" onClick={() => void setStatus(m.id, "declined")}>Decline</Button>}
-            </div>
+            </div>}
+            <MasjidEmployeeEditor masjidId={m.id} iqamah={m.iqamah} events={m.masjid_events} staff={globalStaff} reload={() => load()} />
           </article>
         )))}
       {tab === "users" && (users.length === 0 ? <p className="text-sm text-muted-foreground">No users yet.</p> :

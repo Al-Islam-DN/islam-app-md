@@ -1,0 +1,31 @@
+CREATE TABLE public.masjid_employees (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), masjid_id uuid NOT NULL REFERENCES public.masjids(id) ON DELETE CASCADE, user_id uuid NOT NULL, UNIQUE(masjid_id,user_id));
+GRANT SELECT,INSERT,DELETE ON public.masjid_employees TO authenticated;
+GRANT ALL ON public.masjid_employees TO service_role;
+ALTER TABLE public.masjid_employees ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read assignments" ON public.masjid_employees FOR SELECT TO authenticated USING(user_id=auth.uid() OR public.has_role(auth.uid(),'staff'));
+CREATE POLICY "Staff assign" ON public.masjid_employees FOR INSERT TO authenticated WITH CHECK(public.has_role(auth.uid(),'staff'));
+CREATE POLICY "Staff revoke" ON public.masjid_employees FOR DELETE TO authenticated USING(public.has_role(auth.uid(),'staff'));
+CREATE FUNCTION public.is_masjid_employee(_masjid uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.masjid_employees WHERE masjid_id=_masjid AND user_id=auth.uid()) $$;
+REVOKE ALL ON FUNCTION public.is_masjid_employee(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.is_masjid_employee(uuid) TO authenticated,service_role;
+CREATE POLICY "Assigned employee read masjid" ON public.masjids FOR SELECT TO authenticated USING(public.is_masjid_employee(id));
+CREATE TABLE public.masjid_events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), masjid_id uuid NOT NULL REFERENCES public.masjids(id) ON DELETE CASCADE, title text NOT NULL CHECK(length(title) BETWEEN 1 AND 120), when_text text NOT NULL CHECK(length(when_text) BETWEEN 1 AND 80), created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.masjid_events TO anon;
+GRANT SELECT,INSERT,DELETE ON public.masjid_events TO authenticated;
+GRANT ALL ON public.masjid_events TO service_role;
+ALTER TABLE public.masjid_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public approved events" ON public.masjid_events FOR SELECT TO anon USING(EXISTS(SELECT 1 FROM public.masjids WHERE id=masjid_id AND status='approved'));
+CREATE POLICY "Read events" ON public.masjid_events FOR SELECT TO authenticated USING(public.has_role(auth.uid(),'staff') OR public.is_masjid_employee(masjid_id) OR EXISTS(SELECT 1 FROM public.masjids WHERE id=masjid_id AND status='approved'));
+CREATE POLICY "Manage own events insert" ON public.masjid_events FOR INSERT TO authenticated WITH CHECK(public.has_role(auth.uid(),'staff') OR public.is_masjid_employee(masjid_id));
+CREATE POLICY "Manage own events delete" ON public.masjid_events FOR DELETE TO authenticated USING(public.has_role(auth.uid(),'staff') OR public.is_masjid_employee(masjid_id));
+CREATE FUNCTION public.update_masjid_timings(_id uuid,_timings jsonb) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+IF NOT (public.has_role(auth.uid(),'staff') OR public.is_masjid_employee(_id)) THEN RAISE EXCEPTION 'Employee access required'; END IF;
+IF jsonb_typeof(_timings)!='object' OR (SELECT count(*) FROM jsonb_object_keys(_timings))!=5 OR EXISTS(SELECT 1 FROM unnest(ARRAY['Fajr','Dhuhr','Asr','Maghrib','Isha']) p WHERE coalesce(_timings->>p,'') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$') THEN RAISE EXCEPTION 'Five valid Iqamah times required'; END IF;
+UPDATE public.masjids SET iqamah=_timings WHERE id=_id; END $$;
+REVOKE ALL ON FUNCTION public.update_masjid_timings(uuid,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.update_masjid_timings(uuid,jsonb) TO authenticated;
+CREATE FUNCTION public.queue_new_masjid_event() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+INSERT INTO public.push_queue(device_id,dedupe_key,kind,title,body,due_at) SELECT d.id,'event:'||NEW.id,'masjid','Announcement · '||m.name,NEW.title||' · '||NEW.when_text,now() FROM public.push_devices d CROSS JOIN public.masjids m WHERE m.id=NEW.masjid_id AND m.status='approved' ON CONFLICT DO NOTHING;
+RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.queue_new_masjid_event() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER new_masjid_event_push AFTER INSERT ON public.masjid_events FOR EACH ROW EXECUTE FUNCTION public.queue_new_masjid_event();

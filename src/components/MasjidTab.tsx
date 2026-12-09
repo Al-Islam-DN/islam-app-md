@@ -74,8 +74,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   useEffect(() => {
     try { setMine(JSON.parse(localStorage.getItem(LS_MINE) ?? "[]")); } catch { /* ignore */ }
     setChoice(localStorage.getItem(LS_CHOICE));
-    void supabase.from("masjids").select("id,name,area,iqamah,event").eq("status", "approved").then(({ data }) => {
-      setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: r.event ? [{ title: r.event, when: "See notice board" }] : [] })));
+    void supabase.from("masjids").select("id,name,area,iqamah,event,masjid_events(title,when_text)").eq("status", "approved").then(({ data }) => {
+      setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: [...(r.event ? [{ title: r.event, when: "See notice board" }] : []), ...r.masjid_events.map(e => ({ title: e.title, when: e.when_text }))] })));
     });
   }, []);
   const [approved, setApproved] = useState<Masjid[]>([]);

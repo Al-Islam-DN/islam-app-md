@@ -36,6 +36,66 @@ export type Database = {
         }
         Relationships: []
       }
+      masjid_employees: {
+        Row: {
+          id: string
+          masjid_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          masjid_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          masjid_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "masjid_employees_masjid_id_fkey"
+            columns: ["masjid_id"]
+            isOneToOne: false
+            referencedRelation: "masjids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      masjid_events: {
+        Row: {
+          created_at: string
+          id: string
+          masjid_id: string
+          title: string
+          when_text: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          masjid_id: string
+          title: string
+          when_text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          masjid_id?: string
+          title?: string
+          when_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "masjid_events_masjid_id_fkey"
+            columns: ["masjid_id"]
+            isOneToOne: false
+            referencedRelation: "masjids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       masjids: {
         Row: {
           area: string
@@ -95,6 +155,76 @@ export type Database = {
         }
         Relationships: []
       }
+      push_devices: {
+        Row: {
+          id: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_queue: {
+        Row: {
+          attempts: number
+          body: string
+          claimed_at: string | null
+          dedupe_key: string
+          device_id: string
+          due_at: string
+          id: string
+          kind: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body: string
+          claimed_at?: string | null
+          dedupe_key: string
+          device_id: string
+          due_at: string
+          id?: string
+          kind: string
+          status?: string
+          title: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          claimed_at?: string | null
+          dedupe_key?: string
+          device_id?: string
+          due_at?: string
+          id?: string
+          kind?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_queue_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "push_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           current_period_end: string | null
@@ -153,6 +283,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_push_batch: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          attempts: number
+          body: string
+          claimed_at: string | null
+          dedupe_key: string
+          device_id: string
+          due_at: string
+          id: string
+          kind: string
+          status: string
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "push_queue"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_my_tier: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
@@ -160,6 +311,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      is_masjid_employee: { Args: { _masjid: string }; Returns: boolean }
+      sync_prayer_push: {
+        Args: { _device: string; _items: Json }
+        Returns: undefined
+      }
+      update_masjid_timings: {
+        Args: { _id: string; _timings: Json }
+        Returns: undefined
       }
     }
     Enums: {

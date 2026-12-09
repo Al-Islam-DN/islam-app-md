@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as ApiPublicPushDispatchRouteImport } from './routes/api/public/push-dispatch'
 import { Route as ApiPublicRecitationRouteImport } from './routes/api/public/recitation'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushDispatchRoute = ApiPublicPushDispatchRouteImport.update({
+  id: '/api/public/push-dispatch',
+  path: '/api/public/push-dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRecitationRoute = ApiPublicRecitationRouteImport.update({
   id: '/api/public/recitation',
   path: '/api/public/recitation',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/staff': typeof StaffRoute
+  '/api/public/push-dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/recitation': typeof ApiPublicRecitationRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/staff': typeof StaffRoute
+  '/api/public/push-dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/recitation': typeof ApiPublicRecitationRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,38 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/staff': typeof StaffRoute
+  '/api/public/push-dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/recitation': typeof ApiPublicRecitationRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/staff' | '/api/public/recitation'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/staff'
+    | '/api/public/push-dispatch'
+    | '/api/public/recitation'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/staff' | '/api/public/recitation'
-  id: '__root__' | '/' | '/auth' | '/staff' | '/api/public/recitation'
+  to:
+    | '/'
+    | '/auth'
+    | '/staff'
+    | '/api/public/push-dispatch'
+    | '/api/public/recitation'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/staff'
+    | '/api/public/push-dispatch'
+    | '/api/public/recitation'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   StaffRoute: typeof StaffRoute
+  ApiPublicPushDispatchRoute: typeof ApiPublicPushDispatchRoute
   ApiPublicRecitationRoute: typeof ApiPublicRecitationRoute
 }
 
@@ -92,6 +118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push-dispatch': {
+      id: '/api/public/push-dispatch'
+      path: '/api/public/push-dispatch'
+      fullPath: '/api/public/push-dispatch'
+      preLoaderRoute: typeof ApiPublicPushDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/recitation': {
       id: '/api/public/recitation'
       path: '/api/public/recitation'
@@ -106,6 +139,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   StaffRoute: StaffRoute,
+  ApiPublicPushDispatchRoute: ApiPublicPushDispatchRoute,
   ApiPublicRecitationRoute: ApiPublicRecitationRoute,
 }
 export const routeTree = rootRouteImport

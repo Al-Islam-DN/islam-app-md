@@ -3,6 +3,7 @@
 - [ ] Firebase web push permission, private device registration, and test delivery
 - [ ] Background prayer alerts and custom reminder scheduling
 - [ ] Automatic masjid approval/decline and announcement alerts
+- [ ] Masjid-scoped employee assignments, event management, and Iqamah edits
 - [ ] Verify push flows (real delivery requires browser Firebase configuration)
 
 - [x] Enable Lovable Cloud

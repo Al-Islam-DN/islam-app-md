@@ -17,6 +17,7 @@ import { AppTour } from "@/components/AppTour";
 import { BackgroundCenter } from "@/components/BackgroundCenter";
 import { showAppNotification } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
+import { PushCenter } from "@/components/PushCenter";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -44,6 +45,7 @@ function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
   const [tourReplay, setTourReplay] = useState(0);
   const [today, setToday] = useState<DayData | null>(null);
+  const [prayerMonth, setPrayerMonth] = useState<DayData[]>([]);
   const [place, setPlace] = useState("Locating…");
   const [muazzin, setMuazzin] = useState<MuazzinId>("makkah");
   const [length, setLength] = useState<AthanLength>("long");
@@ -84,7 +86,7 @@ function Index() {
     try { setReminders(JSON.parse(localStorage.getItem("reminders") ?? "{}")); } catch { /* ignore */ }
     const load = (lat: number, lng: number, label: string) =>
       loadMonth(lat, lng)
-        .then((days) => { setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
+        .then((days) => { setPrayerMonth(days); setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
         .catch(() => setPlace("Could not load prayer times"));
     if (navigator.geolocation)
       navigator.geolocation.getCurrentPosition(
@@ -237,6 +239,8 @@ function Index() {
           {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
       </header>
+
+      <PushCenter userId={user?.id} days={prayerMonth} preferences={{ offsets, prayerOn, reminders }} visible={tab === "settings"} />
 
       {tab === "prayer" && (
         <div className="flex flex-col gap-5">

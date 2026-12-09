@@ -13,9 +13,9 @@ export function BackgroundCenter({ onEnable }: { onEnable: () => Promise<void> }
   useEffect(() => { setP(perm()); void navigator.storage?.persisted?.().then(setStored); }, []);
 
   const askNotif = async () => {
-    await onEnable();
-    if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
-    setP(perm());
+    if (window.top !== window.self) { setMsg("Open ImanFitness in its own tab to allow notifications."); return; }
+    try { await onEnable(); setP(perm()); }
+    catch { setMsg("Could not enable sound and notifications. Please try again."); }
   };
   const askStorage = async () => setStored((await navigator.storage?.persist?.()) ?? false);
   const keepAwake = async () => {
