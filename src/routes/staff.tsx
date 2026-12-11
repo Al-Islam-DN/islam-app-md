@@ -13,6 +13,7 @@ export const Route = createFileRoute("/staff")({
 
 type M = { id: string; name: string; area: string; event: string | null; status: string; created_at: string; iqamah: Record<string,string>; masjid_events: StaffEvent[] };
 type P = { id: string; email: string | null; display_name: string | null; phone: string | null; created_at: string };
+type R = { id: string; masjid_id: string; user_id: string; status: string; created_at: string; masjids: { name: string; area: string } | null };
 
 function StaffPage() {
   const updateMasjid = useServerFn(updateMasjidWithPush);
@@ -22,6 +23,9 @@ function StaffPage() {
   const [tab, setTab] = useState<"masjids" | "users" | "web">("masjids");
   const [masjids, setMasjids] = useState<M[]>([]);
   const [users, setUsers] = useState<P[]>([]);
+  const [requests, setRequests] = useState<R[]>([]);
+  const [requestsMsg, setRequestsMsg] = useState("");
+  const [reviewing, setReviewing] = useState<string | null>(null);
 
   const load = async (isStaff = globalStaff) => {
     let query = supabase.from("masjids").select("id,name,area,event,status,created_at,iqamah,masjid_events(id,title,when_text)").order("created_at", { ascending: false });
@@ -37,7 +41,19 @@ function StaffPage() {
       const u = await supabase.from("profiles").select("id,email,display_name,phone,created_at").order("created_at", { ascending: false });
       if (u.error) throw u.error;
       setUsers(u.data ?? []);
-    } else setUsers([]);
+      const r = await supabase.from("masjid_employee_requests")
+        .select("id,masjid_id,user_id,status,created_at,masjids(name,area)")
+        .eq("status", "pending").order("created_at", { ascending: true });
+      if (r.error) {
+        setRequests([]);
+        setRequestsMsg(r.error.code === "42P01" || r.error.code === "PGRST205"
+          ? "Employee access requests aren't switched on yet — the database migration (0004_masjid_employee_requests) still needs to be applied in Lovable/Supabase."
+          : "Employee access requests could not load. Please refresh and try again.");
+      } else {
+        setRequests(r.data ?? []);
+        setRequestsMsg("");
+      }
+    } else { setUsers([]); setRequests([]); setRequestsMsg(""); }
   };
   useEffect(() => {
     void (async () => {
@@ -54,6 +70,22 @@ function StaffPage() {
   const setStatus = async (id: string, status: "approved" | "declined" | "pending") => {
     try { await updateMasjid({ data: { id, status } }); await load(); }
     catch { setMessage("Could not update this submission. Please try again."); }
+  };
+  const reviewRequest = async (r: R, approve: boolean) => {
+    setReviewing(r.id);
+    const { error } = await supabase.rpc("review_masjid_employee_request", { _id: r.id, _approve: approve });
+    setReviewing(null);
+    if (error) {
+      setRequestsMsg(error.code === "42883" || error.code === "PGRST202" || error.code === "42P01" || error.code === "PGRST205"
+        ? "Employee access requests aren't switched on yet — the database migration (0004_masjid_employee_requests) still needs to be applied in Lovable/Supabase."
+        : "Could not review this request — it may already have been reviewed. Refresh and try again.");
+      return;
+    }
+    setRequests((prev) => prev.filter((x) => x.id !== r.id));
+    setMessage(approve
+      ? `Approved — that user is now an employee of ${r.masjids?.name ?? "the masjid"} and can manage it from this employee area.`
+      : `Declined the employee request for ${r.masjids?.name ?? "the masjid"}.`);
+    await load();
   };
 
   if (state === "loading") return <p className="p-6 text-center text-sm text-muted-foreground">Loading…</p>;
@@ -73,6 +105,32 @@ function StaffPage() {
         <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut().then(() => setState("out"))}>Sign out</Button>
       </header>
       {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {globalStaff && (
+        <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+          <h2 className="font-display text-xl text-primary">Employee access requests{requests.length ? ` (${requests.length} pending)` : ""}</h2>
+          {requestsMsg && <p role="status" className="text-sm text-muted-foreground">{requestsMsg}</p>}
+          {!requestsMsg && requests.length === 0 && <p className="text-sm text-muted-foreground">No pending employee requests. When someone taps “Request employee access” on an approved masjid, verify they really work there, then approve them here.</p>}
+          {requests.map((r) => {
+            const who = users.find((u) => u.id === r.user_id);
+            return (
+              <article key={r.id} className="rounded-xl border bg-secondary/40 p-3">
+                <p className="font-semibold">{who?.display_name || who?.email || "User"} <span className="font-normal text-muted-foreground">→ {r.masjids?.name ?? "Masjid"}{r.masjids?.area ? ` · ${r.masjids.area}` : ""}</span></p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {who?.email ?? "no email on profile"}{who?.phone ? ` · ${who.phone}` : ""} · requested {new Date(r.created_at).toLocaleDateString()}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" disabled={reviewing === r.id} onClick={() => void reviewRequest(r, true)}>
+                    {reviewing === r.id ? "Working…" : "Approve"}
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={reviewing === r.id} onClick={() => void reviewRequest(r, false)}>Decline</Button>
+                  {who?.email && <Button asChild size="sm" variant="outline"><a href={`mailto:${who.email}`}>Email to verify</a></Button>}
+                  {who?.phone && <Button asChild size="sm" variant="outline"><a href={`tel:${who.phone}`}>Call to verify</a></Button>}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
       {globalStaff && <div className="grid grid-cols-3 gap-2">
         {(["masjids", "users", "web"] as const).map((t) => (
           <Button key={t} variant={tab === t ? "default" : "outline"} onClick={() => setTab(t)}>

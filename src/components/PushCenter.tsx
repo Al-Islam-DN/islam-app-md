@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { Bell, BellOff } from 'lucide-react';
 import { Button } from './ui/button';
-import { enableFirebasePush } from '@/lib/firebase-push';
+import { enableFirebasePush, pushErrorMessage } from '@/lib/firebase-push';
 import { registerPushDevice, syncPrayerPush, testPush } from '@/lib/push.functions';
 import { buildPrayerPush, type PushPreferences } from '@/lib/push-schedule';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,10 +26,12 @@ export function PushCenter({ userId, days, preferences, visible }: { userId: str
     setDisabled(false);
     let active = true;
     if ('Notification' in window && Notification.permission === 'granted') void enableFirebasePush(false).then(async result => {
-      if (result.status !== 'registered' || !active) return;
+      if (!active) return;
+      if (result.status === 'error') { setMessage(result.message); return; }
+      if (result.status !== 'registered') return;
       const saved = await register({ data: { token: result.token } });
       if (active) setDeviceId(saved.deviceId);
-    }).catch(() => { if (active) setMessage('Could not restore notifications. Try turning them on again.'); });
+    }).catch((error: unknown) => { if (active) setMessage(pushErrorMessage(error, 'Could not restore notifications. Try turning them on again.')); });
     return () => { active = false; };
   }, [userId, register]);
   const scheduleKey = JSON.stringify(preferences);
@@ -47,11 +49,12 @@ export function PushCenter({ userId, days, preferences, visible }: { userId: str
     setBusy(true); setMessage('');
     try {
       const result = await enableFirebasePush();
+      if (result.status === 'error') { setMessage(result.message); return; }
       if (result.status !== 'registered') { setMessage(messages[result.status]); return; }
       const saved = await register({ data: { token: result.token } });
       localStorage.removeItem('imanfitness-push-off'); setDisabled(false); setDeviceId(saved.deviceId);
       setMessage('Notifications on. Masjid decisions and community announcements are enabled.');
-    } catch { setMessage('Could not connect notifications. Check your connection and try again.'); }
+    } catch (error) { setMessage(pushErrorMessage(error, 'Could not connect notifications. Check your connection and try again.')); }
     finally { setBusy(false); }
   };
   const turnOff = async () => {
@@ -68,7 +71,7 @@ export function PushCenter({ userId, days, preferences, visible }: { userId: str
     {!userId ? <Button asChild className="mt-3 w-full"><Link to="/auth">Sign in to turn on notifications</Link></Button> : <>
       <Button disabled={busy} onClick={() => void enable()} className="mt-3 w-full gap-2"><Bell size={16} />{busy ? 'Connecting…' : deviceId ? 'Refresh Notifications' : 'Turn on Notifications'}</Button>
       {deviceId && <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { const r = await sendTest({ data: { deviceId } }); setMessage(r.status === 'sent' ? 'Firebase accepted the test alert. Check your device notifications.' : 'Test alert could not be delivered. Refresh notifications and retry.'); } catch { setMessage('Test alert could not be sent. Try again.'); } finally { setBusy(false); } }}>Send push test</Button>
+        <Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { const r = await sendTest({ data: { deviceId } }); setMessage(r.status === 'sent' ? 'Firebase accepted the test alert. Check your device notifications.' : 'Test alert could not be delivered. Refresh notifications and retry.'); } catch (error) { setMessage(pushErrorMessage(error, 'Test alert could not be sent. Try again.')); } finally { setBusy(false); } }}>Send push test</Button>
         <Button variant="outline" disabled={busy} onClick={() => void turnOff()} className="gap-2"><BellOff size={16} />Turn off</Button>
       </div>}
     </>}

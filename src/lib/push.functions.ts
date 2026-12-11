@@ -2,12 +2,26 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 const itemSchema = z.object({ key: z.string().min(1).max(150), title: z.string().min(1).max(150), body: z.string().min(1).max(250), at: z.string().datetime() });
+// After a device registers or its schedule syncs, anything already due should
+// go out now instead of waiting for the next dispatch run. Best-effort: a
+// missing Firebase connection or a failed drain must not fail registration.
+async function drainDuePushBestEffort() {
+  try {
+    const lovable = process.env['LOVABLE_API_KEY'], connection = process.env['FIREBASE_MESSAGING_API_KEY'];
+    if (!lovable || !connection) return;
+    const { drainPush } = await import('./push.server');
+    await drainPush({ lovable, connection });
+  } catch {
+    console.error('Due push drain unavailable');
+  }
+}
 export const registerPushDevice = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ token: z.string().min(20).max(4096) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: row, error } = await supabaseAdmin.from('push_devices').upsert({ token: data.token, user_id: context.userId, updated_at: new Date().toISOString() }, { onConflict: 'token' }).select('id').single();
     if (error) throw error;
+    await drainDuePushBestEffort();
     return { deviceId: row.id };
   });
 export const syncPrayerPush = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
@@ -19,6 +33,7 @@ export const syncPrayerPush = createServerFn({ method: 'POST' }).middleware([req
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { error: syncError } = await supabaseAdmin.rpc('sync_prayer_push', { _device: device.id, _items: data.items });
     if (syncError) throw syncError;
+    await drainDuePushBestEffort();
     return { saved: data.items.length };
   });
 export const testPush = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

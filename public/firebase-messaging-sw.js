@@ -11,6 +11,22 @@ self.addEventListener('notificationclick', event => {
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js');
 firebase.initializeApp(Object.fromEntries(new URL(self.location).searchParams));
-firebase.messaging();
+const messaging = firebase.messaging();
+// Messages with a notification payload are displayed by the SDK itself.
+// Data-only messages are not, so display those explicitly from data
+// title/body instead of letting the alert vanish in the background.
+messaging.onBackgroundMessage(payload => {
+  const notification = payload.notification || {};
+  if (notification.title || notification.body) return undefined;
+  const data = payload.data || {};
+  const title = data.title || 'ImanFitness';
+  return self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: data.icon || '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag || data.dedupe_key || payload.messageId || undefined,
+    data: { url: data.url || data.link || '/' },
+  });
+});
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));

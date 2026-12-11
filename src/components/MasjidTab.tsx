@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays, MapPin, Plus, Search, X } from "lucide-react";
 
@@ -9,7 +10,11 @@ export type Masjid = {
   iqamah: Record<string, string>;
   events: { title: string; when: string }[];
   mine?: boolean;
+  /** True only for staff-approved masjids loaded from the database (real UUID). */
+  approved?: boolean;
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STARTERS: Masjid[] = [
   {
@@ -70,13 +75,20 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   const [fIsha, setFIsha] = useState("");
   const [fEvent, setFEvent] = useState("");
   const [err, setErr] = useState("");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [requesting, setRequesting] = useState<string | null>(null);
+  const [requested, setRequested] = useState<Record<string, boolean>>({});
+  const [requestMsg, setRequestMsg] = useState<Record<string, string>>({});
 
   useEffect(() => {
     try { setMine(JSON.parse(localStorage.getItem(LS_MINE) ?? "[]")); } catch { /* ignore */ }
     setChoice(localStorage.getItem(LS_CHOICE));
     void supabase.from("masjids").select("id,name,area,iqamah,event,masjid_events(title,when_text)").eq("status", "approved").then(({ data }) => {
-      setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: [...(r.event ? [{ title: r.event, when: "See notice board" }] : []), ...r.masjid_events.map(e => ({ title: e.title, when: e.when_text }))] })));
+      setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, approved: true, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: [...(r.event ? [{ title: r.event, when: "See notice board" }] : []), ...r.masjid_events.map(e => ({ title: e.title, when: e.when_text }))] })));
     });
+    void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
+    return () => authSub.subscription.unsubscribe();
   }, []);
   const [approved, setApproved] = useState<Masjid[]>([]);
   const [sent, setSent] = useState("");
@@ -137,6 +149,29 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
     if (choice === id) { setChoice(null); localStorage.removeItem(LS_CHOICE); onSetLocal?.(null); }
   };
 
+  const requestAccess = async (m: Masjid) => {
+    if (!userId) {
+      setRequestMsg((prev) => ({ ...prev, [m.id]: "Sign in first, then request employee access." }));
+      return;
+    }
+    setRequesting(m.id);
+    const { error } = await supabase
+      .from("masjid_employee_requests")
+      .insert({ masjid_id: m.id, user_id: userId, status: "pending" });
+    setRequesting(null);
+    if (!error) {
+      setRequested((prev) => ({ ...prev, [m.id]: true }));
+      setRequestMsg((prev) => ({ ...prev, [m.id]: `Request sent. ImanFitness staff must verify you work at ${m.name} and approve it before you get employee access — then open the employee area above.` }));
+    } else if (error.code === "23505") {
+      setRequested((prev) => ({ ...prev, [m.id]: true }));
+      setRequestMsg((prev) => ({ ...prev, [m.id]: "You already have a pending request for this masjid. Staff must verify and approve it before you get employee access." }));
+    } else if (error.code === "42P01" || error.code === "PGRST205") {
+      setRequestMsg((prev) => ({ ...prev, [m.id]: "Employee requests aren't switched on yet — the database migration still needs to be applied in Lovable/Supabase." }));
+    } else {
+      setRequestMsg((prev) => ({ ...prev, [m.id]: "Couldn't send your request. You may already be an employee of this masjid — try the employee area above, or try again later." }));
+    }
+  };
+
   const timeInput = (label: string, v: string, set: (s: string) => void) => (
     <label className="text-xs text-muted-foreground">
       {label}
@@ -152,6 +187,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         <Plus size={20} /> Add Your Masjid to ImanFitness{!canAdd && " 🔒"}
       </button>
       {sent && <p role="status" className="text-center text-sm text-primary">{sent}</p>}
+
+      <Link to="/staff"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/50 bg-card py-3.5 text-sm font-semibold text-primary hover:bg-accent active:scale-[0.98]">
+        Masjid employee? Open employee area
+      </Link>
 
       <label className="flex items-center gap-2 rounded-2xl border bg-card px-4 py-3">
         <Search size={18} className="shrink-0 text-muted-foreground" />
@@ -211,6 +251,22 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                 </span>
               </span>
             </button>
+            {m.approved && UUID_RE.test(m.id) && (
+              <div className="mt-2">
+                {userId ? (
+                  <button onClick={() => void requestAccess(m)} disabled={requesting === m.id || requested[m.id]}
+                    className="w-full rounded-xl border py-2.5 text-sm font-semibold text-muted-foreground hover:bg-accent disabled:opacity-60">
+                    {requested[m.id] ? "Employee request pending approval" : requesting === m.id ? "Sending request…" : "Request employee access"}
+                  </button>
+                ) : (
+                  <Link to="/auth"
+                    className="block w-full rounded-xl border py-2.5 text-center text-sm font-semibold text-muted-foreground hover:bg-accent">
+                    Work here? Sign in to request employee access
+                  </Link>
+                )}
+                {requestMsg[m.id] && <p role="status" className="mt-2 text-xs text-muted-foreground">{requestMsg[m.id]}</p>}
+              </div>
+            )}
           </article>
         ))}
       </div>
