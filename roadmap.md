@@ -1,5 +1,7 @@
 # Roadmap — Premium (Basic / Ihsan)
 
+- [ ] Verify staff sign-in, masjid review, and employee event/Iqamah controls
+- [ ] Fix Turn on Notifications registration and verify test delivery
 - [ ] Firebase web push permission, private device registration, and test delivery
 - [ ] Background prayer alerts and custom reminder scheduling
 - [ ] Automatic masjid approval/decline and announcement alerts
