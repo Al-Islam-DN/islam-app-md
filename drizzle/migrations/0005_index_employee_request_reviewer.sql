@@ -1,0 +1,1 @@
+CREATE INDEX masjid_employee_requests_reviewed_by_idx ON public.masjid_employee_requests (reviewed_by);

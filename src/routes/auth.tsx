@@ -26,6 +26,7 @@ function AuthPage() {
   const [pw, setPw] = useState("");
   const [phone, setPhone] = useState("");
   const [msg, setMsg] = useState("");
+  const [employeeMode, setEmployeeMode] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +40,8 @@ function AuthPage() {
       const ph = phone.trim() || (data.user?.user_metadata?.["phone"] as string | undefined);
       if (ph && data.user) await supabase.from("profiles").upsert({ id: data.user.id, email: data.user.email ?? null, phone: ph.slice(0, 30) });
       const { data: staff } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "staff" });
-      nav({ to: staff ? "/staff" : "/" });
+      const { data: assignments } = await supabase.from("masjid_employees").select("id").eq("user_id", data.user.id).limit(1);
+      nav({ to: staff || assignments?.length || employeeMode ? "/staff" : "/" });
     }
   };
   const google = async () => {
@@ -50,14 +52,14 @@ function AuthPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
       <h1 className="text-center font-display text-4xl text-primary">ImanFitness (إيمان)</h1>
-      <p className="text-center text-sm text-muted-foreground">{mode === "in" ? "Sign in" : "Create an account"} to use premium</p>
+      <p className="text-center text-sm text-muted-foreground">{employeeMode ? "Sign in with your authorized employee account" : `${mode === "in" ? "Sign in" : "Create an account"} to use premium`}</p>
       <button onClick={google} className="flex items-center justify-center gap-[10px] rounded-xl border border-[#747775] bg-[#FFFFFF] px-3 py-2.5 text-sm font-medium text-[#1F1F1F]">
         <span aria-hidden="true" className="h-[18px] w-[18px]" dangerouslySetInnerHTML={{ __html: G }} />
         Continue with Google
       </button>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
-        <input type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
+        <input type="email" aria-label="Email" autoComplete="username" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
+        <input type="password" aria-label="Password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
         <input type="tel" placeholder="Phone number (optional, so we can contact you)" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} className="rounded-xl border bg-secondary px-3 py-2.5 text-sm" />
         <button className="rounded-xl bg-primary py-2.5 font-semibold text-primary-foreground">{mode === "in" ? "Sign in" : "Sign up"}</button>
       </form>
@@ -65,7 +67,7 @@ function AuthPage() {
       <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="text-sm text-muted-foreground underline">
         {mode === "in" ? "No account? Sign up" : "Have an account? Sign in"}
       </button>
-      <button onClick={() => nav({ to: "/staff" })} className="text-xs text-muted-foreground underline">Employee sign in</button>
+      <button onClick={() => { setEmployeeMode(!employeeMode); setMode("in"); setMsg(""); }} className="text-xs text-muted-foreground underline">{employeeMode ? "Regular sign in" : "Employee sign in"}</button>
       <button onClick={() => nav({ to: "/" })} className="text-xs text-muted-foreground">← Back to app</button>
     </div>
   );

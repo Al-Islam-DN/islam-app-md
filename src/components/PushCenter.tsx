@@ -53,7 +53,10 @@ export function PushCenter({ userId, days, preferences, visible }: { userId: str
       if (result.status !== 'registered') { setMessage(messages[result.status]); return; }
       const saved = await register({ data: { token: result.token } });
       localStorage.removeItem('imanfitness-push-off'); setDisabled(false); setDeviceId(saved.deviceId);
-      setMessage('Notifications on. Masjid decisions and community announcements are enabled.');
+      const test = await sendTest({ data: { deviceId: saved.deviceId } });
+      setMessage(test.status === 'sent'
+        ? 'Notifications on. Firebase accepted your welcome alert. Check your device notifications.'
+        : 'Device registered, but the welcome alert was not delivered. Refresh notifications and try Send push test.');
     } catch (error) { setMessage(pushErrorMessage(error, 'Could not connect notifications. Check your connection and try again.')); }
     finally { setBusy(false); }
   };

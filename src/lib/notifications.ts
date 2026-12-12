@@ -9,7 +9,7 @@ export async function showAppNotification(title: string, body: string, tag?: str
   try {
     if ("serviceWorker" in navigator) {
       const reg = await Promise.race([
-        navigator.serviceWorker.getRegistration(),
+        navigator.serviceWorker.getRegistration('/firebase-push/').then(async (push) => push?.active ? push : navigator.serviceWorker.getRegistration()),
         new Promise<undefined>((r) => setTimeout(() => r(undefined), 1500)),
       ]);
       if (reg?.active) { await reg.showNotification(title, opts); return true; }

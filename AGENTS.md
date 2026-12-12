@@ -21,3 +21,5 @@
 - Firebase push uses a separate notification-only worker scope; authenticated device registration and server-only delivery preserve the offline worker and keep tokens private.
 - Prayer push schedules use device-local calendar dates and saved preferences; durable queue claims prevent concurrent duplicate sends, and the single timed dispatcher bounds stale alerts and retries.
 - Masjid employees are assigned by staff in a separate membership table; they manage only their masjid's events and five validated Iqamah times, never submission approval or user contacts.
+- Employee sign-in uses the existing password form; verified staff roles or masjid assignments determine access, not the selected sign-in mode.
+- Prefer the Firebase worker registration for local/foreground alerts so Android can display notifications without an offline worker.

@@ -166,7 +166,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       setRequested((prev) => ({ ...prev, [m.id]: true }));
       setRequestMsg((prev) => ({ ...prev, [m.id]: "You already have a pending request for this masjid. Staff must verify and approve it before you get employee access." }));
     } else if (error.code === "42P01" || error.code === "PGRST205") {
-      setRequestMsg((prev) => ({ ...prev, [m.id]: "Employee requests aren't switched on yet — the database migration still needs to be applied in Lovable/Supabase." }));
+      setRequestMsg((prev) => ({ ...prev, [m.id]: "Employee requests are temporarily unavailable. Please try again later." }));
     } else {
       setRequestMsg((prev) => ({ ...prev, [m.id]: "Couldn't send your request. You may already be an employee of this masjid — try the employee area above, or try again later." }));
     }

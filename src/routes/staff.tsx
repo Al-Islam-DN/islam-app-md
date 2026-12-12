@@ -47,7 +47,7 @@ function StaffPage() {
       if (r.error) {
         setRequests([]);
         setRequestsMsg(r.error.code === "42P01" || r.error.code === "PGRST205"
-          ? "Employee access requests aren't switched on yet — the database migration (0004_masjid_employee_requests) still needs to be applied in Lovable/Supabase."
+          ? "Employee access requests are temporarily unavailable. Please try again later."
           : "Employee access requests could not load. Please refresh and try again.");
       } else {
         setRequests(r.data ?? []);
@@ -77,7 +77,7 @@ function StaffPage() {
     setReviewing(null);
     if (error) {
       setRequestsMsg(error.code === "42883" || error.code === "PGRST202" || error.code === "42P01" || error.code === "PGRST205"
-        ? "Employee access requests aren't switched on yet — the database migration (0004_masjid_employee_requests) still needs to be applied in Lovable/Supabase."
+        ? "Employee access requests are temporarily unavailable. Please try again later."
         : "Could not review this request — it may already have been reviewed. Refresh and try again.");
       return;
     }
