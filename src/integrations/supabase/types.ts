@@ -36,45 +36,6 @@ export type Database = {
         }
         Relationships: []
       }
-      masjid_employee_requests: {
-        Row: {
-          created_at: string
-          id: string
-          masjid_id: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          masjid_id: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          masjid_id?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "masjid_employee_requests_masjid_id_fkey"
-            columns: ["masjid_id"]
-            isOneToOne: false
-            referencedRelation: "masjids"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       masjid_employees: {
         Row: {
           id: string
@@ -352,10 +313,6 @@ export type Database = {
         Returns: boolean
       }
       is_masjid_employee: { Args: { _masjid: string }; Returns: boolean }
-      review_masjid_employee_request: {
-        Args: { _approve: boolean; _id: string }
-        Returns: string
-      }
       sync_prayer_push: {
         Args: { _device: string; _items: Json }
         Returns: undefined
