@@ -29,6 +29,13 @@
       "when": 1796781521321,
       "tag": "0003_masjid_employee_events",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797095892460,
+      "tag": "0004_enable_masjid_employee_requests",
+      "breakpoints": true
     }
   ]
 }
