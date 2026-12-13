@@ -27,19 +27,47 @@ const DEFAULT_EVENTS: DemoEvent[] = [
   { title: "Demo family halaqa", when: "Saturday after Maghrib" },
 ];
 
+type DemoMasjidData = {
+  id: string; name: string; iqamah: Record<string, string>; events: DemoEvent[];
+  description: string; address: string; contact: string; imageUrl: string; videoUrl: string;
+};
+
+function makeDemoMasjid(n: number): DemoMasjidData {
+  return {
+    id: `demo-${n}`,
+    name: n === 1 ? "test Masjid" : `test Masjid ${n}`,
+    iqamah: { ...DEFAULT_IQAMAH },
+    events: [...DEFAULT_EVENTS],
+    description: "This is test Masjid — a demo for testing and seeing navigation. Insert whatever you want; it resets on refresh/close.",
+    address: "123 Demo Street, Test City",
+    contact: DEMO_EMAIL,
+    imageUrl: "",
+    videoUrl: "",
+  };
+}
+
 export function DemoMasjid() {
   const [enabled, setEnabled] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authErr, setAuthErr] = useState("");
-  const [iqamah, setIqamah] = useState<Record<string, string>>({ ...DEFAULT_IQAMAH });
-  const [events, setEvents] = useState<DemoEvent[]>([...DEFAULT_EVENTS]);
-  const [description, setDescription] = useState("This is test Masjid — a demo for testing and seeing navigation. Insert whatever you want; it resets on refresh/close.");
-  const [address, setAddress] = useState("123 Demo Street, Test City");
-  const [contact, setContact] = useState(DEMO_EMAIL);
-  const [imageUrl, setImageUrl] = useState("");
-  const [videoUrl, setVideoUrl] = useState("");
+  // Multiple demo masjids: people can add more than one, switch and manage each.
+  const [masjids, setMasjids] = useState<DemoMasjidData[]>([makeDemoMasjid(1)]);
+  const [activeId, setActiveId] = useState("demo-1");
+  const active = masjids.find((m) => m.id === activeId) ?? masjids[0];
+  const { iqamah, events, description, address, contact, imageUrl, videoUrl } = active;
+  const updateActive = (patch: Partial<DemoMasjidData>) =>
+    setMasjids((prev) => prev.map((m) => (m.id === active.id ? { ...m, ...patch } : m)));
+  const setIqamah = (fn: (prev: Record<string, string>) => Record<string, string>) =>
+    updateActive({ iqamah: fn(active.iqamah) });
+  const setEvents = (fn: (prev: DemoEvent[]) => DemoEvent[]) =>
+    updateActive({ events: fn(active.events) });
+  const setDescription = (v: string) => updateActive({ description: v });
+  const setAddress = (v: string) => updateActive({ address: v });
+  const setContact = (v: string) => updateActive({ contact: v });
+  const setImageUrl = (v: string) => updateActive({ imageUrl: v });
+  const setVideoUrl = (v: string) => updateActive({ videoUrl: v });
   const [newEvent, setNewEvent] = useState("");
   const [newWhen, setNewWhen] = useState("");
   const [msg, setMsg] = useState("");
@@ -51,10 +79,15 @@ export function DemoMasjid() {
 
   const resetDemo = () => {
     setSignedIn(false); setEmail(""); setPassword(""); setAuthErr("");
-    setIqamah({ ...DEFAULT_IQAMAH }); setEvents([...DEFAULT_EVENTS]);
-    setDescription("This is test Masjid — a demo for testing and seeing navigation. Insert whatever you want; it resets on refresh/close.");
-    setAddress("123 Demo Street, Test City"); setContact(DEMO_EMAIL);
-    setImageUrl(""); setVideoUrl(""); setNewEvent(""); setNewWhen(""); setMsg("");
+    setMasjids([makeDemoMasjid(1)]); setActiveId("demo-1");
+    setNewEvent(""); setNewWhen(""); setMsg("");
+  };
+
+  const addDemoMasjid = () => {
+    const next = makeDemoMasjid(masjids.length + 1);
+    setMasjids((prev) => [...prev, next]);
+    setActiveId(next.id);
+    setMsg(`Added ${next.name} — you can add more than one masjid. Demo only, resets on refresh/close.`);
   };
 
   const toggle = (on: boolean) => {
@@ -147,7 +180,7 @@ export function DemoMasjid() {
                   <div>
                     <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
                       Test User
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 test Masjid · Owner</span>
+                      {masjids.map((m) => (<span key={m.id} className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {m.name} · Owner</span>))}
                       <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">Demo</span>
                     </p>
                     <p className="text-xs text-muted-foreground">@{DEMO_EMAIL} · employee area unlocked below</p>
@@ -161,18 +194,32 @@ export function DemoMasjid() {
             )}
           </div>
 
+          {/* Switch / add multiple demo masjids */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-muted-foreground">My demo masjids ({masjids.length}):</span>
+            {masjids.map((m) => (
+              <button key={m.id} onClick={() => setActiveId(m.id)}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold ${m.id === active.id ? "bg-primary text-primary-foreground" : "border border-primary/50 text-primary hover:bg-accent"}`}>
+                🕌 {m.name}
+              </button>
+            ))}
+            <button onClick={addDemoMasjid} className="flex items-center gap-1 rounded-full border border-dashed border-primary px-3 py-1.5 text-xs font-bold text-primary hover:bg-accent">
+              <Plus size={13} /> Add another demo masjid
+            </button>
+          </div>
+
           {/* Demo masjid card */}
           <article className="overflow-hidden rounded-2xl border bg-card">
             {imageUrl ? (
-              <img src={imageUrl} alt="test Masjid" className="h-40 w-full object-cover" />
+              <img src={imageUrl} alt={active.name} className="h-40 w-full object-cover" />
             ) : (
               <div className="grid h-40 w-full place-items-center bg-gradient-to-br from-primary/70 via-primary/40 to-secondary text-6xl">🕌</div>
             )}
             <div className="p-5">
               <h4 className="flex flex-wrap items-center gap-2 font-display text-2xl">
-                test Masjid
+                {active.name}
                 <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive">Demo / Test</span>
-                {signedIn && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 test Masjid · Owner</span>}
+                {signedIn && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {active.name} · Owner</span>}
               </h4>
               <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} /> {address}</p>
               <p className="mt-2 text-sm text-muted-foreground">{description}</p>
