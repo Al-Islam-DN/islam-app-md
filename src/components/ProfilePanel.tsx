@@ -49,7 +49,7 @@ export function ProfilePanel({ user, onGoSettings }: { user: User | null; onGoSe
 
   if (!user) {
     return (
-      <section className="rounded-2xl border bg-card p-5 text-center">
+      <section data-tour="profile-panel" className="rounded-2xl border bg-card p-5 text-center">
         <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-secondary text-4xl">👤</div>
         <h2 className="mt-3 font-display text-2xl">Your Profile</h2>
         <p className="mt-1 text-sm text-muted-foreground">Sign in free to set your name, @username, About status, avatar — and your 🕌 masjid badge next to your name.</p>
@@ -101,7 +101,7 @@ export function ProfilePanel({ user, onGoSettings }: { user: User | null; onGoSe
   );
 
   return (
-    <section className="overflow-hidden rounded-3xl border bg-card">
+    <section data-tour="profile-panel" className="overflow-hidden rounded-3xl border bg-card">
       <div className="h-20 bg-gradient-to-r from-primary/70 via-primary/40 to-secondary sm:h-24" />
       <div className="px-5 pb-5">
         <div className="-mt-10 flex items-end justify-between gap-3">

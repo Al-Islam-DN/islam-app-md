@@ -245,6 +245,7 @@ function Index() {
           <MasjidBadge userId={user?.id} />
           <span className="rounded-full border border-primary/50 px-2.5 py-1 text-[11px] font-bold text-primary">Everything Free</span>
           <button onClick={() => setTab("settings")} className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">👤 My Profile</button>
+          <button onClick={() => setTourReplay((n) => n + 1)} className="rounded-full border border-primary/50 px-3 py-1 text-[11px] font-bold text-primary">🧭 Tour</button>
         </div>
       </header>
 
@@ -262,7 +263,7 @@ function Index() {
             <p className="text-xs text-muted-foreground">{place}</p>
           </div>
 
-          <div className="relative mx-auto grid h-64 w-64 place-items-center">
+          <div data-tour="home-prayer" className="relative mx-auto grid h-64 w-64 place-items-center">
             <svg className="absolute inset-0 -rotate-90" viewBox="0 0 256 256">
               <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-secondary)" strokeWidth="10" />
               <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-primary)" strokeWidth="10" strokeLinecap="round"
@@ -304,7 +305,7 @@ function Index() {
             </button>
           )}
 
-          <section className="rounded-2xl border bg-card p-5 text-center">
+          <section data-tour="tasbih" className="rounded-2xl border bg-card p-5 text-center">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-xl">Tasbih</h3>
               <button onClick={() => { setCount(0); localStorage.setItem("tasbih", "0"); }}
@@ -324,8 +325,8 @@ function Index() {
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
           <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
-          <BackgroundCenter onEnable={enable} />
-          <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay app tour</Button>
+          <div data-tour="notifications"><BackgroundCenter onEnable={enable} /></div>
+          <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay tour 🧭</Button>
           <Button variant="outline" className="justify-start gap-2" onClick={() => { const d = { title: "ImanFitness", text: "Prayer times, Athan & Quran — ImanFitness", url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(d.url); }}>Share ImanFitness with friends</Button>
           <div className="grid grid-cols-4 gap-2">
             {([["WhatsApp", "https://wa.me/?text="], ["SMS", "sms:?&body="], ["Email", "mailto:?subject=ImanFitness&body="], ["X", "https://x.com/intent/post?text="]] as const).map(([label, base]) => (

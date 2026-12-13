@@ -131,7 +131,7 @@ export function QuranTab({ tier: _tier = "free" }: { tier?: Tier }) {
 
   return (
     <div className="flex flex-col gap-4 pb-48">
-      <section className="rounded-2xl border border-primary/50 bg-secondary p-4 text-center">
+      <section data-tour="quran-powered" className="rounded-2xl border border-primary/50 bg-secondary p-4 text-center">
         <p className="font-display text-xl text-primary">Quran Recitations — Free</p>
         <p className="mt-1 text-xs text-muted-foreground">
           Powered by <a className="font-bold text-primary underline" href="https://al-quran-al-ghani.vercel.app" target="_blank" rel="noopener noreferrer">Al-Quran Al Ghani</a>

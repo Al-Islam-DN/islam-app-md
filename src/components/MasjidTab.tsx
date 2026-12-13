@@ -222,14 +222,14 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <button onClick={() => setFormOpen(true)}
+      <button data-tour="masjid-create" onClick={() => setFormOpen(true)}
         className="glow flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground active:scale-[0.98]">
         <Plus size={20} /> Create Your Masjid — Free
       </button>
       <p className="text-center text-xs text-muted-foreground">Masjid adding is a free feature. Create it, get your 🕌 masjid badge next to your name, add pictures & video.</p>
       {sent && <p role="status" className="text-center text-sm text-primary">{sent}</p>}
 
-      <Link to="/staff"
+      <Link to="/staff" data-tour="employee-area"
         className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/50 bg-card py-3.5 text-sm font-semibold text-primary hover:bg-accent active:scale-[0.98]">
         Masjid employee? Open employee area
       </Link>
