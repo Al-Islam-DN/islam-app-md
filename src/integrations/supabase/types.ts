@@ -137,60 +137,84 @@ export type Database = {
       }
       masjids: {
         Row: {
+          address: string | null
           area: string
+          contact: string | null
           created_at: string
+          description: string | null
           event: string | null
           id: string
+          image_url: string | null
           iqamah: NonNullable<Json>
           name: string
           status: string
           submitted_by: string
+          video_url: string | null
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           area: string
+          contact?: string | null
           created_at?: string
+          description?: string | null
           event?: string | null
           id?: string
+          image_url?: string | null
           iqamah?: NonNullable<Json>
           name: string
           status?: string
           submitted_by?: string
+          video_url?: string | null
         }
         Update: {
+          address?: string | null
           area?: string
+          contact?: string | null
           created_at?: string
+          description?: string | null
           event?: string | null
           id?: string
+          image_url?: string | null
           iqamah?: NonNullable<Json>
           name?: string
           status?: string
           submitted_by?: string
+          video_url?: string | null
         }
         Relationships: []
       }
       profiles: {
         Row: {
+          avatar_url: string | null
+          bio: string | null
           created_at: string
           display_name: string | null
           email: string | null
           id: string
           phone: string | null
+          username: string | null
         }
         ComputedFields: never
         Insert: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
           id: string
           phone?: string | null
+          username?: string | null
         }
         Update: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
           id?: string
           phone?: string | null
+          username?: string | null
         }
         Relationships: []
       }

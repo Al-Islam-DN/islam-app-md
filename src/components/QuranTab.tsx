@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Square, Volume2, Repeat, BookMarked } from "lucide-react";
 import { RECITERS, surahUrl, type ReciterId } from "@/lib/athan";
-import { hasBasic, type Tier } from "@/hooks/use-tier";
-import { Locked } from "@/components/PremiumCard";
+import type { Tier } from "@/hooks/use-tier";
 import { MicMode, QuranTester } from "@/components/QuranPremium";
 
 type Surah = { number: number; name: string; englishName: string; englishNameTranslation: string };
@@ -22,12 +21,15 @@ const AYAH_OFFSETS = AYAH_COUNTS.reduce<number[]>((acc, c, i) => {
   acc.push(i === 0 ? 1 : (acc[i - 1] ?? 0) + (AYAH_COUNTS[i - 1] ?? 0));
   return acc;
 }, []);
-const ayahAudioUrl = (globalAyah: number) =>
+// Per-ayah recitation by Yasser Al-Dosari via EveryAyah, as in Al-Quran Al Ghani.
+const ayahAudioUrl = (surah: number, ayah: number) =>
+  `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${String(surah).padStart(3, "0")}${String(ayah).padStart(3, "0")}.mp3`;
+const ayahFallbackUrl = (globalAyah: number) =>
   `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalAyah}.mp3`;
 
-export function QuranTab({ tier = "free" }: { tier?: Tier }) {
+export function QuranTab({ tier: _tier = "free" }: { tier?: Tier }) {
   const [surahs, setSurahs] = useState<Surah[]>([]);
-  const [reciter, setReciter] = useState<ReciterId>("maher");
+  const [reciter, setReciter] = useState<ReciterId>("yasser");
   const [current, setCurrent] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -116,10 +118,10 @@ export function QuranTab({ tier = "free" }: { tier?: Tier }) {
       setMemoStatus(`Round ${rep + 1} of ${repeatCount} — Ayah ${ayah}`);
       memoAudio.current ??= new Audio();
       const a = memoAudio.current;
-      a.src = ayahAudioUrl(base + ayah - 1);
+      a.src = ayahAudioUrl(memoSurah, ayah);
       a.volume = vol;
       a.onended = () => { ayah += 1; playNext(); };
-      a.onerror = () => { ayah += 1; playNext(); };
+      a.onerror = () => { if (!a.src.includes("islamic.network")) { a.src = ayahFallbackUrl(base + ayah - 1); a.play().catch(() => { ayah += 1; playNext(); }); } else { ayah += 1; playNext(); } };
       a.play().catch(() => { ayah += 1; playNext(); });
     };
     playNext();
@@ -129,8 +131,15 @@ export function QuranTab({ tier = "free" }: { tier?: Tier }) {
 
   return (
     <div className="flex flex-col gap-4 pb-48">
-      {hasBasic(tier) ? <MicMode /> : <Locked need="Basic" />}
-      {tier === "nitro" ? <QuranTester /> : <Locked need="Ihsan" />}
+      <section className="rounded-2xl border border-primary/50 bg-secondary p-4 text-center">
+        <p className="font-display text-xl text-primary">Quran Recitations — Free</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Powered by <a className="font-bold text-primary underline" href="https://al-quran-al-ghani.vercel.app" target="_blank" rel="noopener noreferrer">Al-Quran Al Ghani</a>
+          {" "}· Yasser Al-Dosari and more reciters · Mic Mode & Quran Tester included free
+        </p>
+      </section>
+      <MicMode />
+      <QuranTester />
       <label className="flex flex-col gap-1 rounded-2xl border bg-card p-3 text-xs text-muted-foreground">
         Reciter
         <select value={reciter} onChange={(e) => setReciter(e.target.value as ReciterId)}

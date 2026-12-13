@@ -11,7 +11,9 @@ import { MoreTab } from "@/components/MoreTab";
 import { MasjidTab, getLocalMasjid, type Masjid } from "@/components/MasjidTab";
 import { Splash } from "@/components/Splash";
 import { PremiumCard } from "@/components/PremiumCard";
-import { useTier, hasBasic } from "@/hooks/use-tier";
+import { MasjidBadge } from "@/components/MasjidBadge";
+import { ProfilePanel } from "@/components/ProfilePanel";
+import { useTier } from "@/hooks/use-tier";
 import logoAsset from "@/assets/imanfitness-logo.png.asset.json";
 import { AppTour } from "@/components/AppTour";
 import { BackgroundCenter } from "@/components/BackgroundCenter";
@@ -231,25 +233,29 @@ function Index() {
   );
 
   return (
-    <div className="mx-auto min-h-screen max-w-md px-4 pb-28 pt-8">
+    <div className="mx-auto min-h-screen max-w-md px-4 pb-28 pt-8 lg:ml-60 lg:max-w-6xl lg:px-10 lg:pb-16">
       <header className="mb-6 flex flex-col items-center gap-2 text-center">
         <img src={logoAsset.url} alt="ImanFitness logo" className="h-16 w-16 rounded-2xl object-cover shadow-md shadow-primary/20" />
         <p className="font-display text-4xl text-primary">ImanFitness (إيمان)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
           {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {user && <span className="text-sm font-semibold">{user.user_metadata?.full_name || user.email}</span>}
+          <MasjidBadge userId={user?.id} />
+          <span className="rounded-full border border-primary/50 px-2.5 py-1 text-[11px] font-bold text-primary">Everything Free</span>
+          <button onClick={() => setTab("settings")} className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">👤 My Profile</button>
+        </div>
       </header>
 
       <PushCenter userId={user?.id} days={prayerMonth} preferences={{ offsets, prayerOn, reminders }} visible={tab === "settings"} />
 
       {tab === "prayer" && (
         <div className="flex flex-col gap-5">
-          {tier === "free" && (
-            <button onClick={() => setTab("settings")} className="rounded-2xl border border-primary/50 bg-secondary p-4 text-left">
-              <span className="block font-display text-lg text-primary">✨ Try Ihsan</span>
-              <span className="block text-xs text-muted-foreground">Mic Mode, Quran Tester & recitation practice. Beta testers: email al-islam-md@agentmail.to</span>
-            </button>
-          )}
+          <button onClick={() => setTab("masjid")} className="rounded-2xl border border-primary/50 bg-secondary p-4 text-left">
+            <span className="block font-display text-lg text-primary">🕌 Create Your Masjid — Free</span>
+            <span className="block text-xs text-muted-foreground">Everything is free: masjid adding, Quran recitations powered by Al-Quran Al Ghani, Mic Mode, notifications & more.</span>
+          </button>
           <div className="text-center text-sm">
             <p>{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <p className="font-display text-lg text-primary">{today?.hijri ?? "…"}</p>
@@ -317,6 +323,7 @@ function Index() {
 
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
+          <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
           <BackgroundCenter onEnable={enable} />
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay app tour</Button>
           <Button variant="outline" className="justify-start gap-2" onClick={() => { const d = { title: "ImanFitness", text: "Prayer times, Athan & Quran — ImanFitness", url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(d.url); }}>Share ImanFitness with friends</Button>
@@ -424,7 +431,7 @@ function Index() {
       )}
 
       {tab === "more" && <MoreTab onDisplay={() => setDisplay(true)} />}
-      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd={hasBasic(tier)} />}
+      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd />}
 
 
       {tab === "alarms" && (
@@ -473,10 +480,28 @@ function Index() {
         </div>
       )}
 
-      <p className="mt-10 text-center text-xs tracking-[0.25em] text-primary">( MADE BY AL-ISLAM MD )</p>
+      <p className="mt-10 text-center text-xs text-muted-foreground">
+        Quran recitations powered by <a className="font-bold text-primary underline" href="https://al-quran-al-ghani.vercel.app" target="_blank" rel="noopener noreferrer">Al-Quran Al Ghani</a>
+      </p>
+      <p className="mt-2 text-center text-xs tracking-[0.25em] text-primary">( MADE BY AL-ISLAM MD )</p>
       <Splash />
       <AppTour replay={tourReplay} onTabChange={setTab} />
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
+      <nav aria-label="Computer" className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-card/95 p-5 backdrop-blur lg:flex">
+        <img src={logoAsset.url} alt="" className="h-14 w-14 rounded-2xl object-cover" />
+        <p className="mt-3 font-display text-2xl text-primary">ImanFitness</p>
+        {user && <p className="mt-1 truncate text-sm font-semibold">{user.user_metadata?.full_name || user.email}</p>}
+        <div className="mt-2"><MasjidBadge userId={user?.id} /></div>
+        <div className="mt-6 flex flex-col gap-1">
+          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+            <button key={id} onClick={() => setTab(id)}
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
+              <Icon size={20} />{label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-auto text-xs text-muted-foreground">Everything free · Quran powered by Al-Quran Al Ghani</p>
+      </nav>
+      <nav aria-label="Phone" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-md grid-cols-6">
           {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}

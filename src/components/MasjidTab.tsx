@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { CalendarDays, MapPin, Plus, Search, X } from "lucide-react";
+import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone } from "lucide-react";
 
 export type Masjid = {
   id: string;
@@ -12,7 +12,20 @@ export type Masjid = {
   mine?: boolean;
   /** True only for staff-approved masjids loaded from the database (real UUID). */
   approved?: boolean;
+  imageUrl?: string | null;
+  videoUrl?: string | null;
+  description?: string | null;
+  address?: string | null;
+  contact?: string | null;
+  submittedBy?: string | null;
+  status?: string | null;
 };
+
+export function youtubeEmbed(url?: string | null): string | null {
+  if (!url) return null;
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,6 +57,14 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   const [fMaghrib, setFMaghrib] = useState("");
   const [fIsha, setFIsha] = useState("");
   const [fEvent, setFEvent] = useState("");
+  const [fImage, setFImage] = useState("");
+  const [fVideo, setFVideo] = useState("");
+  const [fDesc, setFDesc] = useState("");
+  const [fAddress, setFAddress] = useState("");
+  const [fContact, setFContact] = useState("");
+  const [detail, setDetail] = useState<Masjid | null>(null);
+  const [displayMode, setDisplayMode] = useState<Masjid | null>(null);
+  const [ownedIds, setOwnedIds] = useState<string[]>([]);
   const [err, setErr] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [requesting, setRequesting] = useState<string | null>(null);
@@ -57,18 +78,34 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   useEffect(() => {
     try { setMine(JSON.parse(localStorage.getItem(LS_MINE) ?? "[]")); } catch { /* ignore */ }
     setChoice(localStorage.getItem(LS_CHOICE));
-    void supabase.from("masjids").select("id,name,area,iqamah,event,masjid_events(title,when_text)").eq("status", "approved").then(({ data, error }) => {
+    void (async () => {
+      const cols = "id,name,area,iqamah,event,submitted_by,status,image_url,video_url,description,address,contact,masjid_events(title,when_text)";
+      let res = await supabase.from("masjids").select(cols).eq("status", "approved");
+      if (res.error) {
+        // Older database without media columns: degrade gracefully.
+        res = await supabase.from("masjids").select("id,name,area,iqamah,event,submitted_by,status,masjid_events(title,when_text)").eq("status", "approved") as typeof res;
+      }
       setLoading(false);
-      if (error) { setLoadError("Masjids could not load. Check your connection and reopen this tab."); return; }
-      setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, approved: true, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: [...(r.event ? [{ title: r.event, when: "See notice board" }] : []), ...r.masjid_events.map(e => ({ title: e.title, when: e.when_text }))] })));
-    });
+      if (res.error) { setLoadError("Masjids could not load. Check your connection and reopen this tab."); return; }
+      const rows = (res.data ?? []) as unknown as Record<string, unknown>[];
+      setApproved(rows.map((r) => ({
+        id: String(r.id), name: String(r.name), area: String(r.area), approved: true,
+        iqamah: (r.iqamah ?? {}) as Record<string, string>,
+        imageUrl: (r.image_url as string) ?? null, videoUrl: (r.video_url as string) ?? null,
+        description: (r.description as string) ?? null, address: (r.address as string) ?? null,
+        contact: (r.contact as string) ?? null, submittedBy: (r.submitted_by as string) ?? null,
+        status: (r.status as string) ?? null,
+        events: [...(r.event ? [{ title: String(r.event), when: "See notice board" }] : []),
+          ...(((r.masjid_events as { title: string; when_text: string }[]) ?? []).map((e) => ({ title: e.title, when: e.when_text })))],
+      })));
+    })();
     void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
     const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
     return () => authSub.subscription.unsubscribe();
   }, []);
   const [approved, setApproved] = useState<Masjid[]>([]);
   useEffect(() => {
-    if (!userId) { setMyRequests({}); setEmployeeOf([]); return; }
+    if (!userId) { setMyRequests({}); setEmployeeOf([]); setOwnedIds([]); return; }
     void supabase.from("masjid_employee_requests").select("masjid_id,status,created_at").eq("user_id", userId).order("created_at", { ascending: false }).then(({ data }) => {
       const latest: Record<string, string> = {};
       for (const r of data ?? []) if (!(r.masjid_id in latest)) latest[r.masjid_id] = r.status;
@@ -76,6 +113,9 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
     });
     void supabase.from("masjid_employees").select("masjid_id").eq("user_id", userId).then(({ data }) => {
       setEmployeeOf((data ?? []).map((r) => r.masjid_id));
+    });
+    void supabase.from("masjids").select("id").eq("submitted_by", userId).then(({ data }) => {
+      setOwnedIds((data ?? []).map((r) => r.id));
     });
   }, [userId]);
   const [sent, setSent] = useState("");
@@ -101,7 +141,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   };
 
   const submit = () => {
-    if (!canAdd) return;
+    // Creating a masjid is free for everyone.
+    void canAdd;
     const name = fName.trim();
     if (!name) return setErr("Masjid name is required.");
     if (name.length > 80) return setErr("Name must be under 80 characters.");
@@ -115,18 +156,28 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         Maghrib: fMaghrib || "—", Isha: fIsha || "—",
       },
       events: fEvent.trim() ? [{ title: fEvent.trim().slice(0, 120), when: "See notice board" }] : [],
+      imageUrl: fImage.trim() || null, videoUrl: fVideo.trim() || null,
+      description: fDesc.trim() || null, address: fAddress.trim() || null, contact: fContact.trim() || null,
       mine: true,
     };
     void supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) return setSent("Saved on this device. Sign in to send it to ImanFitness for approval.");
-      const { error } = await supabase.from("masjids").insert({ name: m.name, area: m.area, iqamah: m.iqamah, event: fEvent.trim().slice(0, 120) || null });
-      setSent(error ? "Couldn't send for approval. Try again later." : "Sent to ImanFitness for review — it appears for everyone once approved.");
+      let { error } = await supabase.from("masjids").insert({
+        name: m.name, area: m.area, iqamah: m.iqamah, event: fEvent.trim().slice(0, 120) || null,
+        image_url: m.imageUrl, video_url: m.videoUrl, description: m.description,
+        address: m.address, contact: m.contact,
+      });
+      if (error) {
+        // Database without media columns yet: save the core masjid anyway.
+        ({ error } = await supabase.from("masjids").insert({ name: m.name, area: m.area, iqamah: m.iqamah, event: fEvent.trim().slice(0, 120) || null }));
+      }
+      setSent(error ? "Couldn't send for approval. Try again later." : "🕌 Masjid created free! Sent to ImanFitness for review — your masjid badge appears next to your name, and it shows for everyone once approved.");
     });
     const next = [...mine, m];
     setMine(next);
     localStorage.setItem(LS_MINE, JSON.stringify(next));
     setFormOpen(false); setErr("");
-    setFName(""); setFArea(""); setFFajr(""); setFDhuhr(""); setFAsr(""); setFMaghrib(""); setFIsha(""); setFEvent("");
+    setFName(""); setFArea(""); setFFajr(""); setFDhuhr(""); setFAsr(""); setFMaghrib(""); setFIsha(""); setFEvent(""); setFImage(""); setFVideo(""); setFDesc(""); setFAddress(""); setFContact("");
   };
 
   const remove = (id: string) => {
@@ -171,10 +222,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <button onClick={() => (canAdd ? setFormOpen(true) : alert("Adding a Masjid requires Basic. Open Settings → Premium."))}
+      <button onClick={() => setFormOpen(true)}
         className="glow flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground active:scale-[0.98]">
-        <Plus size={20} /> Add Your Masjid to ImanFitness{!canAdd && " 🔒"}
+        <Plus size={20} /> Create Your Masjid — Free
       </button>
+      <p className="text-center text-xs text-muted-foreground">Masjid adding is a free feature. Create it, get your 🕌 masjid badge next to your name, add pictures & video.</p>
       {sent && <p role="status" className="text-center text-sm text-primary">{sent}</p>}
 
       <Link to="/staff"
@@ -189,11 +241,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
       </label>
 
-      <div className="flex flex-col gap-4">
-        {loading && <p className="rounded-2xl border bg-card p-5 text-center text-sm text-muted-foreground">Loading masjids…</p>}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {loading && <p className="rounded-2xl border bg-card p-5 text-center text-sm text-muted-foreground md:col-span-2 xl:col-span-3">Loading masjids…</p>}
         {loadError && <p role="alert" className="rounded-2xl border border-destructive/40 bg-card p-5 text-center text-sm text-destructive">{loadError}</p>}
         {!loading && !loadError && filtered.length === 0 && (
-          <div className="rounded-2xl border bg-card p-6 text-center">
+          <div className="rounded-2xl border bg-card p-6 text-center md:col-span-2 xl:col-span-3">
             <p className="font-display text-xl">No masjids yet</p>
             <p className="mt-2 text-sm text-muted-foreground">
               {query ? `No masjids match “${query}”. Try another search, or add yours above.` : "Real masjids will appear here once they are added and approved. Tap “Add Your Masjid” above to add yours — ImanFitness staff review it before it shows for everyone."}
@@ -201,7 +253,16 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
           </div>
         )}
         {filtered.map((m) => (
-          <article key={m.id} className={`rounded-2xl border bg-card p-5 ${choice === m.id ? "border-primary glow" : ""}`}>
+          <article key={m.id} className={`overflow-hidden rounded-2xl border bg-card ${choice === m.id ? "border-primary glow" : ""}`}>
+            <button onClick={() => setDetail(m)} className="relative block w-full text-left" aria-label={`Open ${m.name} profile`}>
+              {m.imageUrl ? (
+                <img src={m.imageUrl} alt={m.name} className="h-40 w-full object-cover" loading="lazy" />
+              ) : (
+                <span className="grid h-40 w-full place-items-center bg-gradient-to-br from-primary/70 via-primary/40 to-secondary text-6xl">🕌</span>
+              )}
+              {m.videoUrl && <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-background/85 px-2 py-1 text-[11px] font-bold text-primary"><PlayCircle size={14} /> Video</span>}
+            </button>
+            <div className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-display text-xl">{m.name}</h3>
@@ -209,7 +270,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {m.approved && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Approved</span>}
                   {m.mine && <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">On this device</span>}
-                  {employeeOf.includes(m.id) && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">You are an employee</span>}
+                  {(ownedIds.includes(m.id) || (userId && m.submittedBy === userId)) && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {m.name} · Owner</span>}
+                  {employeeOf.includes(m.id) && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {m.name} · Employee</span>}
                   {myRequests[m.id] === "pending" && !employeeOf.includes(m.id) && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Request pending</span>}
                   {myRequests[m.id] === "declined" && !employeeOf.includes(m.id) && <span className="rounded-full border border-destructive/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive">Request declined</span>}
                 </div>
@@ -226,6 +288,13 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                   <p className="font-mono text-xs tabular-nums text-primary">{t}</p>
                 </div>
               ))}
+            </div>
+            {m.description && <p className="mt-3 text-sm text-muted-foreground">{m.description}</p>}
+            {m.address && <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} /> {m.address}</p>}
+            {m.contact && <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">{m.contact.includes("@") ? <Mail size={12} /> : <Phone size={12} />} {m.contact}</p>}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button onClick={() => setDetail(m)} className="rounded-xl border border-primary/50 py-2.5 text-sm font-semibold text-primary hover:bg-accent">View Masjid</button>
+              <button onClick={() => setDisplayMode(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> Display Mode</button>
             </div>
             {m.events.length > 0 && (
               <ul className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
@@ -272,6 +341,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                 {requestMsg[m.id] && <p role="status" className="mt-2 text-xs text-muted-foreground">{requestMsg[m.id]}</p>}
               </div>
             )}
+            </div>
           </article>
         ))}
       </div>
@@ -285,7 +355,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
           {allEvents.map((e, i) => (
             <li key={i} className="py-2.5 text-sm">
               <p className="font-semibold">{e.title}</p>
-              <p className="text-xs text-muted-foreground">{e.masjid} · {e.when}</p>
+              <p className="mt-1 text-xs text-muted-foreground"><span className="rounded-full bg-primary/15 px-2 py-0.5 font-bold text-primary">🕌 {e.masjid}</span> · {e.when}</p>
             </li>
           ))}
         </ul>
@@ -295,11 +365,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         Only real, staff-approved masjids are listed — add yours above.
       </p>
 
-      {formOpen && canAdd && (
+      {formOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-4 backdrop-blur-sm sm:items-center">
           <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border bg-card p-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-2xl">Add Your Masjid</h3>
+              <h3 className="font-display text-2xl">Create Your Masjid — Free</h3>
               <button aria-label="Close form" onClick={() => { setFormOpen(false); setErr(""); }}
                 className="text-muted-foreground hover:text-primary"><X size={22} /></button>
             </div>
@@ -330,16 +400,114 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                   placeholder="e.g. Friday halaqa after Isha"
                   className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
               </label>
+              <label className="text-xs text-muted-foreground">
+                Picture URL (hero photo)
+                <input value={fImage} onChange={(e) => setFImage(e.target.value)} placeholder="https://…/masjid.jpg"
+                  className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
+              </label>
+              <label className="text-xs text-muted-foreground">
+                Video URL (YouTube or MP4)
+                <input value={fVideo} onChange={(e) => setFVideo(e.target.value)} placeholder="https://youtube.com/watch?v=…"
+                  className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
+              </label>
+              <label className="text-xs text-muted-foreground">
+                About your masjid
+                <textarea value={fDesc} onChange={(e) => setFDesc(e.target.value)} maxLength={500} rows={3}
+                  placeholder="Welcome message, programs, Jumuah info…"
+                  className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
+              </label>
+              <label className="text-xs text-muted-foreground">
+                Address / city
+                <input value={fAddress} onChange={(e) => setFAddress(e.target.value)} maxLength={160}
+                  placeholder="Street, city, state"
+                  className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
+              </label>
+              <label className="text-xs text-muted-foreground">
+                Contact (email or phone)
+                <input value={fContact} onChange={(e) => setFContact(e.target.value)} maxLength={120}
+                  className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
+              </label>
               {err && <p className="text-xs text-destructive">{err}</p>}
               <button onClick={submit}
                 className="mt-1 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground active:scale-[0.98]">
-                Register Masjid
+                Create Masjid — Free
               </button>
               <p className="text-center text-[11px] text-muted-foreground">
-                Saved on this device. Sign in and it is also sent to ImanFitness staff for approval.
+                Free forever. Saved on this device; sign in and it is sent to ImanFitness staff for approval. Your 🕌 masjid badge appears next to your name.
               </p>
             </div>
           </div>
+        </div>
+      )}
+
+      {detail && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-background/90 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-label={`${detail.name} profile`}>
+          <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-3xl border bg-card">
+            <div className="relative">
+              {detail.imageUrl ? <img src={detail.imageUrl} alt={detail.name} className="h-56 w-full object-cover sm:h-72" />
+                : <div className="grid h-56 w-full place-items-center bg-gradient-to-br from-primary/70 via-primary/40 to-secondary text-8xl sm:h-72">🕌</div>}
+              <button aria-label="Close masjid profile" onClick={() => setDetail(null)} className="absolute right-3 top-3 rounded-full bg-background/85 p-2 text-foreground"><X size={20} /></button>
+            </div>
+            <div className="p-5 sm:p-7">
+              <h3 className="font-display text-3xl text-primary sm:text-4xl">{detail.name}</h3>
+              <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin size={14} /> {detail.address || detail.area}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {detail.approved && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary">Approved Masjid</span>}
+                {(ownedIds.includes(detail.id) || (userId && detail.submittedBy === userId)) && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {detail.name} · Owner</span>}
+                {employeeOf.includes(detail.id) && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {detail.name} · Employee</span>}
+              </div>
+              {detail.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{detail.description}</p>}
+              {detail.contact && <p className="mt-2 text-sm text-muted-foreground">Contact: {detail.contact}</p>}
+              {youtubeEmbed(detail.videoUrl) ? (
+                <div className="mt-5 aspect-video overflow-hidden rounded-2xl border">
+                  <iframe title={`${detail.name} video`} src={youtubeEmbed(detail.videoUrl)!} className="h-full w-full" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+                </div>
+              ) : detail.videoUrl ? (
+                <video src={detail.videoUrl} controls className="mt-5 aspect-video w-full rounded-2xl border bg-black" />
+              ) : null}
+              <h4 className="mt-6 font-display text-2xl">Iqamah Times</h4>
+              <div className="mt-3 grid grid-cols-5 gap-2 text-center">
+                {Object.entries(detail.iqamah).map(([pname, tme]) => (
+                  <div key={pname} className="rounded-2xl bg-secondary px-1 py-4">
+                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{pname}</p>
+                    <p className="font-mono text-base font-bold tabular-nums text-primary sm:text-2xl">{tme}</p>
+                  </div>
+                ))}
+              </div>
+              {detail.events.length > 0 && (
+                <>
+                  <h4 className="mt-6 font-display text-2xl">Announcements & Events</h4>
+                  <ul className="mt-2 divide-y">
+                    {detail.events.map((e, i) => <li key={i} className="py-2.5 text-sm"><span className="font-semibold">{e.title}</span> <span className="text-muted-foreground">· {e.when}</span></li>)}
+                  </ul>
+                </>
+              )}
+              <div className="mt-6 grid gap-2 sm:grid-cols-2">
+                <button onClick={() => { pick(detail); }} className="rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Set as Local Masjid</button>
+                <button onClick={() => setDisplayMode(detail)} className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><MonitorPlay size={18} /> TV Display Mode</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {displayMode && (
+        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-6 text-center" role="dialog" aria-label={`${displayMode.name} display`}>
+          <button aria-label="Close display mode" onClick={() => setDisplayMode(null)} className="absolute right-4 top-4 text-muted-foreground hover:text-primary"><X size={30} /></button>
+          {displayMode.imageUrl && <img src={displayMode.imageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-20" />}
+          <p className="text-6xl">🕌</p>
+          <h3 className="font-display text-5xl text-primary sm:text-7xl">{displayMode.name}</h3>
+          <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">{displayMode.address || displayMode.area} · Iqamah</p>
+          <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-5">
+            {Object.entries(displayMode.iqamah).map(([pname, tme]) => (
+              <div key={pname} className="rounded-3xl border bg-card/90 p-5">
+                <p className="text-sm uppercase tracking-widest text-muted-foreground">{pname}</p>
+                <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-primary sm:text-5xl">{tme}</p>
+              </div>
+            ))}
+          </div>
+          {displayMode.events[0] && <p className="max-w-2xl text-lg text-muted-foreground">📢 {displayMode.events[0].title} · {displayMode.events[0].when}</p>}
+          <p className="text-xs tracking-[0.25em] text-primary">IMANFITNESS · MADE BY AL-ISLAM MD</p>
         </div>
       )}
     </div>

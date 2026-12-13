@@ -1,13 +1,14 @@
 // Keep persisted tier IDs compatible with existing subscriptions and beta grants.
 export type Tier = "free" | "basic" | "nitro";
 export const PLANS = [
-  { id: "basic", name: "Basic", month: "$2", year: "$29.99", perks: ["Mic Mode in Quran recitation", "Add your Masjid"] },
-  { id: "nitro", name: "Ihsan", month: "$9.99", year: "$99.99", perks: ["Everything in Basic", "Quran Tester", "Recitation practice check"] },
+  { id: "basic", name: "Free", month: "$0", year: "$0", perks: ["Mic Mode in Quran recitation", "Add your Masjid — free"] },
+  { id: "nitro", name: "Free", month: "$0", year: "$0", perks: ["Everything is free", "Quran Tester", "Recitation practice check"] },
 ] as const;
-export const tierName = (tier: Tier) => tier === "nitro" ? "Ihsan" : tier === "basic" ? "Basic" : "Free";
+export const tierName = (_tier: Tier) => "Free";
 export const parseTier = (value: unknown): Tier => value === "basic" || value === "nitro" ? value : "free";
-export const hasBasic = (tier: Tier) => tier === "basic" || tier === "nitro";
-export const hasIhsan = (tier: Tier) => tier === "nitro";// Stripe price IDs (live account connected by the owner).
+// Everything is free: no premium gates anywhere in ImanFitness.
+export const hasBasic = (_tier: Tier) => true;
+export const hasIhsan = (_tier: Tier) => true;// Stripe price IDs (live account connected by the owner).
 export const PRICE_IDS = {
   basic_month: "price_1UaN6nAUo3CBHx4gxzuklCVt",
   basic_year: "price_1UaN74AUo3CBHx4g7KVRFXjo",
