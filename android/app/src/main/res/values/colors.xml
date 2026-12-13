@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="emerald">#064E3B</color>
+    <color name="emerald_dark">#022C22</color>
+    <color name="gold">#D4AF37</color>
+    <color name="cream">#FFFBEB</color>
+    <color name="icon_background">#064E3B</color>
+</resources>

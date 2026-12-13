@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gold crescent + star on transparent background (adaptive icon foreground) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M70,22 A33,33 0 1,0 70,86 A26,26 0 1,1 70,22 Z" />
+    <path
+        android:fillColor="#FFFBEB"
+        android:pathData="M76,30 L79,39 L88,42 L79,45 L76,54 L73,45 L64,42 L73,39 Z" />
+</vector>

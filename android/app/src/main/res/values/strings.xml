@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ImanFitness</string>
+    <string name="loading">Loading ImanFitness…</string>
+    <string name="offline_title">No connection</string>
+    <string name="offline_body">ImanFitness needs internet to load prayer times and Quran. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
+</resources>

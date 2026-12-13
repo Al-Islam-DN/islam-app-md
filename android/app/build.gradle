@@ -1,0 +1,45 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.alislammd.imanfitnesss"
+    compileSdk 35
+
+    defaultConfig {
+        // Same package name as the existing Play Store app.
+        applicationId "com.alislammd.imanfitnesss"
+        minSdk 24
+        targetSdk 35
+        // Next after the Play closed-testing bundle 10006 (1.0.6).
+        versionCode 10007
+        versionName "1.0.7"
+    }
+
+    buildTypes {
+        debug {
+            // Debug-signed sideload APK built by GitHub Actions.
+            // It cannot update a Play Store install (different signature).
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            // No keystore is committed. Release signing is a later step
+            // using the original Play upload key, kept outside the repo.
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// No third-party dependencies: framework Activity + WebView only,
+// so the build stays small and robust. The app UI is the Lovable site.
+dependencies {
+}
