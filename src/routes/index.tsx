@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { PushCenter } from "@/components/PushCenter";
 import { ContactCard } from "@/components/ContactCard";
 import { VideosTab } from "@/components/VideosTab";
+import { MasjidalFeatures } from "@/components/MasjidalFeatures";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -103,6 +104,17 @@ function Index() {
   }, []);
 
   const saveAlarms = (a: Alarm[]) => { setAlarms(a); localStorage.setItem("alarms", JSON.stringify(a)); };
+
+  const handleTravelMode = (on: boolean) => {
+    if (!on) { setPlace("Travel mode off"); return; }
+    if (!navigator.geolocation) { setPlace("Travel mode: location unavailable"); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => loadMonth(p.coords.latitude, p.coords.longitude)
+        .then((days) => { setPrayerMonth(days); setToday(days[new Date().getDate() - 1] ?? null); setPlace("Travel mode · your current location"); })
+        .catch(() => setPlace("Travel mode: could not load prayer times")),
+      () => setPlace("Travel mode: location blocked"),
+    );
+  };
 
   const notify = (title: string, body: string) => {
     void showAppNotification(title, body, title);
@@ -284,7 +296,7 @@ function Index() {
             <div className="rounded-2xl border bg-card">
               {localMasjid && (
                 <p className="border-b px-5 py-2 text-xs text-muted-foreground">
-                  Connected: <span className="font-semibold text-primary">{localMasjid.name}</span> · {localMasjid.area}
+                  ⭐ Favorite masjid: <span className="font-semibold text-primary">{localMasjid.name}</span> · {localMasjid.area}
                 </p>
               )}
               <div className={`grid px-5 py-2 text-[11px] uppercase tracking-widest text-muted-foreground ${localMasjid ? "grid-cols-3" : "grid-cols-2"}`}>
@@ -319,6 +331,7 @@ function Index() {
             </button>
             <p className="mt-3 text-xs text-muted-foreground">Tap to count</p>
           </section>
+          <MasjidalFeatures prayerMonth={prayerMonth} localMasjid={localMasjid} onTravelMode={handleTravelMode} />
         </div>
       )}
 

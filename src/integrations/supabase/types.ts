@@ -140,6 +140,12 @@ export type Database = {
           address: string | null
           area: string
           contact: string | null
+          custom_button_label: string | null
+          custom_button_url: string | null
+          donation_url: string | null
+          jumuah_time: string | null
+          latitude: number | null
+          longitude: number | null
           created_at: string
           description: string | null
           event: string | null
@@ -156,6 +162,12 @@ export type Database = {
           address?: string | null
           area: string
           contact?: string | null
+          custom_button_label?: string | null
+          custom_button_url?: string | null
+          donation_url?: string | null
+          jumuah_time?: string | null
+          latitude?: number | null
+          longitude?: number | null
           created_at?: string
           description?: string | null
           event?: string | null
@@ -171,6 +183,12 @@ export type Database = {
           address?: string | null
           area?: string
           contact?: string | null
+          custom_button_label?: string | null
+          custom_button_url?: string | null
+          donation_url?: string | null
+          jumuah_time?: string | null
+          latitude?: number | null
+          longitude?: number | null
           created_at?: string
           description?: string | null
           event?: string | null

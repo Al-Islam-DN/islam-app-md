@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone } from "lucide-react";
+import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone, Star, Navigation, HeartHandshake, Share2 } from "lucide-react";
 import { DemoMasjid } from "@/components/DemoMasjid";
 
 export type Masjid = {
@@ -20,7 +20,18 @@ export type Masjid = {
   contact?: string | null;
   submittedBy?: string | null;
   status?: string | null;
+  jumuahTime?: string | null;
+  donationUrl?: string | null;
+  customButtonLabel?: string | null;
+  customButtonUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  distanceKm?: number | null;
 };
+
+export const httpsOnly = (u?: string | null) => (u && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
+export const directionsUrl = (m: Masjid) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.latitude != null && m.longitude != null ? `${m.latitude},${m.longitude}` : `${m.name} ${m.address || m.area}`)}`;
 
 export function youtubeEmbed(url?: string | null): string | null {
   if (!url) return null;
@@ -63,6 +74,15 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   const [fDesc, setFDesc] = useState("");
   const [fAddress, setFAddress] = useState("");
   const [fContact, setFContact] = useState("");
+  const [fJumuah, setFJumuah] = useState("");
+  const [fDonation, setFDonation] = useState("");
+  const [fCustomLabel, setFCustomLabel] = useState("");
+  const [fCustomUrl, setFCustomUrl] = useState("");
+  const [fLat, setFLat] = useState("");
+  const [fLng, setFLng] = useState("");
+  const [nearby, setNearby] = useState<{ lat: number; lng: number } | null>(null);
+  const [nearbyMsg, setNearbyMsg] = useState("");
+  const [favoriteId, setFavoriteId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Masjid | null>(null);
   const [displayMode, setDisplayMode] = useState<Masjid | null>(null);
   const [ownedIds, setOwnedIds] = useState<string[]>([]);
@@ -78,9 +98,9 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
 
   useEffect(() => {
     try { setMine(JSON.parse(localStorage.getItem(LS_MINE) ?? "[]")); } catch { /* ignore */ }
-    setChoice(localStorage.getItem(LS_CHOICE));
+    setChoice(localStorage.getItem(LS_CHOICE)); setFavoriteId(localStorage.getItem("favoriteMasjidId"));
     void (async () => {
-      const cols = "id,name,area,iqamah,event,submitted_by,status,image_url,video_url,description,address,contact,masjid_events(title,when_text)";
+      const cols = "id,name,area,iqamah,event,submitted_by,status,image_url,video_url,description,address,contact,jumuah_time,donation_url,custom_button_label,custom_button_url,latitude,longitude,masjid_events(title,when_text)";
       let res = await supabase.from("masjids").select(cols).eq("status", "approved");
       if (res.error) {
         // Older database without media columns: degrade gracefully.
@@ -95,6 +115,9 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         imageUrl: (r.image_url as string) ?? null, videoUrl: (r.video_url as string) ?? null,
         description: (r.description as string) ?? null, address: (r.address as string) ?? null,
         contact: (r.contact as string) ?? null, submittedBy: (r.submitted_by as string) ?? null,
+        jumuahTime: (r.jumuah_time as string) ?? null, donationUrl: (r.donation_url as string) ?? null,
+        customButtonLabel: (r.custom_button_label as string) ?? null, customButtonUrl: (r.custom_button_url as string) ?? null,
+        latitude: typeof r.latitude === "number" ? r.latitude : null, longitude: typeof r.longitude === "number" ? r.longitude : null,
         status: (r.status as string) ?? null,
         events: [...(r.event ? [{ title: String(r.event), when: "See notice board" }] : []),
           ...(((r.masjid_events as { title: string; when_text: string }[]) ?? []).map((e) => ({ title: e.title, when: e.when_text })))],
@@ -124,9 +147,35 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   const all = useMemo(() => [...approved, ...mine], [approved, mine]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((m) => m.name.toLowerCase().includes(q) || m.area.toLowerCase().includes(q));
-  }, [all, query]);
+    let list = !q ? all : all.filter((m) => m.name.toLowerCase().includes(q) || m.area.toLowerCase().includes(q) || (m.address ?? "").toLowerCase().includes(q));
+    if (nearby) {
+      const dist = (m: Masjid) => {
+        if (m.latitude == null || m.longitude == null) return null;
+        const R = 6371, dLat = ((m.latitude - nearby.lat) * Math.PI) / 180, dLng = ((m.longitude - nearby.lng) * Math.PI) / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos((nearby.lat * Math.PI) / 180) * Math.cos((m.latitude * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(a));
+      };
+      list = list.map((m) => ({ ...m, distanceKm: dist(m) }))
+        .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+    }
+    return list;
+  }, [all, query, nearby]);
+
+  const findNearby = () => {
+    if (!navigator.geolocation) { setNearbyMsg("Location is not available on this device. Search by city or address instead."); return; }
+    setNearbyMsg("Finding nearby masjids…");
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setNearby({ lat: p.coords.latitude, lng: p.coords.longitude }); setNearbyMsg("Sorted by distance where masjid coordinates are known. Others keep search order — use Directions."); },
+      () => setNearbyMsg("Location was blocked. Search by city or address, or allow location and tap again."),
+    );
+  };
+
+  const toggleFavorite = (m: Masjid) => {
+    const next = favoriteId === m.id ? null : m.id;
+    setFavoriteId(next);
+    if (next) { localStorage.setItem("favoriteMasjidId", next); localStorage.setItem("favoriteMasjid", JSON.stringify(m)); pick(m); }
+    else { localStorage.removeItem("favoriteMasjidId"); localStorage.removeItem("favoriteMasjid"); }
+  };
 
   const allEvents = useMemo(
     () => all.flatMap((m) => m.events.map((e) => ({ ...e, masjid: m.name }))),
@@ -148,6 +197,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
     if (!name) return setErr("Masjid name is required.");
     if (name.length > 80) return setErr("Name must be under 80 characters.");
     if (fArea.trim().length > 80) return setErr("Area must be under 80 characters.");
+    if (fDonation.trim() && !httpsOnly(fDonation)) return setErr("Donation link must start with https://");
+    if (fCustomUrl.trim() && !httpsOnly(fCustomUrl)) return setErr("Custom button link must start with https://");
     const m: Masjid = {
       id: crypto.randomUUID(),
       name,
@@ -158,6 +209,9 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       },
       events: fEvent.trim() ? [{ title: fEvent.trim().slice(0, 120), when: "See notice board" }] : [],
       imageUrl: fImage.trim() || null, videoUrl: fVideo.trim() || null,
+      jumuahTime: fJumuah || null, donationUrl: httpsOnly(fDonation),
+      customButtonLabel: fCustomLabel.trim().slice(0, 40) || null, customButtonUrl: httpsOnly(fCustomUrl),
+      latitude: fLat.trim() ? Number(fLat) : null, longitude: fLng.trim() ? Number(fLng) : null,
       description: fDesc.trim() || null, address: fAddress.trim() || null, contact: fContact.trim() || null,
       mine: true,
     };
@@ -166,7 +220,9 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       let { error } = await supabase.from("masjids").insert({
         name: m.name, area: m.area, iqamah: m.iqamah, event: fEvent.trim().slice(0, 120) || null,
         image_url: m.imageUrl, video_url: m.videoUrl, description: m.description,
-        address: m.address, contact: m.contact,
+        address: m.address, contact: m.contact, jumuah_time: m.jumuahTime,
+        donation_url: m.donationUrl, custom_button_label: m.customButtonLabel, custom_button_url: m.customButtonUrl,
+        latitude: m.latitude, longitude: m.longitude,
       });
       if (error) {
         // Database without media columns yet: save the core masjid anyway.
@@ -178,7 +234,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
     setMine(next);
     localStorage.setItem(LS_MINE, JSON.stringify(next));
     setFormOpen(false); setErr("");
-    setFName(""); setFArea(""); setFFajr(""); setFDhuhr(""); setFAsr(""); setFMaghrib(""); setFIsha(""); setFEvent(""); setFImage(""); setFVideo(""); setFDesc(""); setFAddress(""); setFContact("");
+    setFName(""); setFArea(""); setFFajr(""); setFDhuhr(""); setFAsr(""); setFMaghrib(""); setFIsha(""); setFEvent(""); setFImage(""); setFVideo(""); setFDesc(""); setFAddress(""); setFContact(""); setFJumuah(""); setFDonation(""); setFCustomLabel(""); setFCustomUrl(""); setFLat(""); setFLng("");
   };
 
   const remove = (id: string) => {
@@ -243,6 +299,10 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
           placeholder="Local Masjids Near Me — search by name or area…"
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
       </label>
+      <button onClick={findNearby} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/50 bg-card py-3 text-sm font-semibold text-primary hover:bg-accent">
+        <Navigation size={16} /> Nearby Masjids — use my location
+      </button>
+      {nearbyMsg && <p role="status" className="text-center text-xs text-muted-foreground">{nearbyMsg}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {loading && <p className="rounded-2xl border bg-card p-5 text-center text-sm text-muted-foreground md:col-span-2 xl:col-span-3">Loading masjids…</p>}
@@ -277,6 +337,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                   {employeeOf.includes(m.id) && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">🕌 {m.name} · Employee</span>}
                   {myRequests[m.id] === "pending" && !employeeOf.includes(m.id) && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Request pending</span>}
                   {myRequests[m.id] === "declined" && !employeeOf.includes(m.id) && <span className="rounded-full border border-destructive/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive">Request declined</span>}
+                  {favoriteId === m.id && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">⭐ Favorite</span>}
+                  {m.distanceKm != null && <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">{m.distanceKm < 1 ? `${Math.round(m.distanceKm * 1000)} m` : `${m.distanceKm.toFixed(1)} km`} away</span>}
                 </div>
               </div>
               {m.mine && (
@@ -295,6 +357,13 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
             {m.description && <p className="mt-3 text-sm text-muted-foreground">{m.description}</p>}
             {m.address && <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} /> {m.address}</p>}
             {m.contact && <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">{m.contact.includes("@") ? <Mail size={12} /> : <Phone size={12} />} {m.contact}</p>}
+            {m.jumuahTime && <p className="mt-1 text-xs font-semibold text-primary">🕌 Jumu'ah iqamah: {m.jumuahTime}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button onClick={() => toggleFavorite(m)} aria-pressed={favoriteId === m.id} className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold ${favoriteId === m.id ? "border-primary bg-accent text-primary" : "text-muted-foreground hover:bg-accent"}`}><Star size={14} /> {favoriteId === m.id ? "Favorite" : "Favorite"}</button>
+              <a href={directionsUrl(m)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold text-primary hover:bg-accent"><Navigation size={14} /> Directions</a>
+              {httpsOnly(m.donationUrl) && <a href={httpsOnly(m.donationUrl)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"><HeartHandshake size={14} /> Donate</a>}
+              {httpsOnly(m.customButtonUrl) && <a href={httpsOnly(m.customButtonUrl)!} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-primary/50 px-3 py-2 text-xs font-semibold text-primary hover:bg-accent">{m.customButtonLabel || "Visit"}</a>}
+            </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button onClick={() => setDetail(m)} className="rounded-xl border border-primary/50 py-2.5 text-sm font-semibold text-primary hover:bg-accent">View Masjid</button>
               <button onClick={() => setDisplayMode(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> Display Mode</button>
@@ -357,7 +426,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         <ul className="mt-3 max-h-64 divide-y overflow-y-auto">
           {allEvents.map((e, i) => (
             <li key={i} className="py-2.5 text-sm">
-              <p className="font-semibold">{e.title}</p>
+              <p className="flex items-center gap-2 font-semibold">
+                {e.title.startsWith("!") && <span className="rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase text-white">Urgent</span>}
+                <span className="flex-1">{e.title.replace(/^!\s*/, "")}</span>
+                <button aria-label="Share announcement" className="text-primary" onClick={() => { const d = { title: e.title.replace(/^!\s*/, ""), text: `${e.title.replace(/^!\s*/, "")} — ${e.masjid} · ${e.when}`, url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(`${d.text} ${d.url}`); }}><Share2 size={15} /></button>
+              </p>
               <p className="mt-1 text-xs text-muted-foreground"><span className="rounded-full bg-primary/15 px-2 py-0.5 font-bold text-primary">🕌 {e.masjid}</span> · {e.when}</p>
             </li>
           ))}
@@ -436,6 +509,19 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                 <input value={fContact} onChange={(e) => setFContact(e.target.value)} maxLength={120}
                   className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
               </label>
+              <div className="grid grid-cols-2 gap-3">
+                {timeInput("Jumu'ah iqamah", fJumuah, setFJumuah)}
+                <label className="text-xs text-muted-foreground">Donation link (https)
+                  <input value={fDonation} onChange={(e) => setFDonation(e.target.value)} placeholder="https://…/donate" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Custom button label
+                  <input value={fCustomLabel} onChange={(e) => setFCustomLabel(e.target.value)} maxLength={40} placeholder="e.g. Programs" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Custom button link (https)
+                  <input value={fCustomUrl} onChange={(e) => setFCustomUrl(e.target.value)} placeholder="https://…" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Latitude (for Nearby, optional)
+                  <input value={fLat} onChange={(e) => setFLat(e.target.value)} inputMode="decimal" placeholder="40.7128" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Longitude (optional)
+                  <input value={fLng} onChange={(e) => setFLng(e.target.value)} inputMode="decimal" placeholder="-74.0060" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+              </div>
               {err && <p className="text-xs text-destructive">{err}</p>}
               <button onClick={submit}
                 className="mt-1 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground active:scale-[0.98]">
@@ -467,6 +553,12 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
               </div>
               {detail.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{detail.description}</p>}
               {detail.contact && <p className="mt-2 text-sm text-muted-foreground">Contact: {detail.contact}</p>}
+              {detail.jumuahTime && <p className="mt-2 font-semibold text-primary">🕌 Jumu'ah iqamah: {detail.jumuahTime}</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a href={directionsUrl(detail)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-xl border px-4 py-2.5 text-sm font-semibold text-primary hover:bg-accent"><Navigation size={16} /> Directions</a>
+                {httpsOnly(detail.donationUrl) && <a href={httpsOnly(detail.donationUrl)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground"><HeartHandshake size={16} /> Donate to this masjid</a>}
+                {httpsOnly(detail.customButtonUrl) && <a href={httpsOnly(detail.customButtonUrl)!} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-primary/50 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-accent">{detail.customButtonLabel || "Visit"}</a>}
+              </div>
               {youtubeEmbed(detail.videoUrl) ? (
                 <div className="mt-5 aspect-video overflow-hidden rounded-2xl border">
                   <iframe title={`${detail.name} video`} src={youtubeEmbed(detail.videoUrl)!} className="h-full w-full" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
