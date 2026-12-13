@@ -9,6 +9,9 @@ type Channel = {
   site: string; siteLabel: string; blurb: string; latest: Video[];
 };
 
+// Blocked by Dawud (inappropriate) — never show, even via RSS refresh.
+const BLOCKED_VIDEO_IDS = new Set(["Hvg5IzRQOi0"]);
+
 const CHANNELS: Channel[] = [
   {
     id: "tarteel", name: "Tarteel AI", handle: "@tarteelai",
@@ -16,7 +19,6 @@ const CHANNELS: Channel[] = [
     site: "https://tarteel.ai", siteLabel: "tarteel.ai",
     blurb: "AI Quran memorization — recite, get feedback, build your hifz.",
     latest: [
-      { id: "Hvg5IzRQOi0", title: "Are you looksmaxxing too much? 👀" },
       { id: "mW6C5xtEZC8", title: "Shaytan Wants to CHANGE Two Things About You | Sh Abu Taymiyyah" },
       { id: "IoywdVHlDJE", title: "Hifz moment of truth 😬" },
       { id: "u9XbnHcmcFc", title: "Multitasking at its finest 👀🍬" },
@@ -47,7 +49,7 @@ const uploadsPlaylist = (channelId: string) => "UU" + channelId.slice(2);
 
 export function VideosTab() {
   const [channel, setChannel] = useState<Channel>(CHANNELS[0]);
-  const [video, setVideo] = useState<Video | null>(null); // null = all uploads playlist
+  const [video, setVideo] = useState<Video | null>(CHANNELS[0].latest[0]); // null = all uploads playlist
   const [query, setQuery] = useState("");
   const [live, setLive] = useState<Record<string, Video[]>>({});
 
@@ -64,7 +66,7 @@ export function VideosTab() {
           const vids: Video[] = Array.from(doc.getElementsByTagName("entry")).map((e) => ({
             id: e.getElementsByTagName("yt:videoId")[0]?.textContent ?? "",
             title: e.getElementsByTagName("title")[0]?.textContent ?? "",
-          })).filter((v) => v.id && v.title);
+          })).filter((v) => v.id && v.title && !BLOCKED_VIDEO_IDS.has(v.id));
           if (!cancelled && vids.length) setLive((s) => ({ ...s, [ch.id]: vids }));
         } catch { /* playlist embed + snapshot still work */ }
       }
@@ -72,7 +74,7 @@ export function VideosTab() {
     return () => { cancelled = true; };
   }, []);
 
-  const list = live[channel.id] ?? channel.latest;
+  const list = (live[channel.id] ?? channel.latest).filter((v) => !BLOCKED_VIDEO_IDS.has(v.id));
   const filtered = useMemo(
     () => list.filter((v) => v.title.toLowerCase().includes(query.trim().toLowerCase())),
     [list, query],
@@ -95,7 +97,7 @@ export function VideosTab() {
           {CHANNELS.map((ch) => (
             <button
               key={ch.id}
-              onClick={() => { setChannel(ch); setVideo(null); setQuery(""); }}
+              onClick={() => { setChannel(ch); setVideo(ch.latest[0] ?? null); setQuery(""); }}
               aria-pressed={channel.id === ch.id}
               className={`rounded-2xl border p-4 text-left ${channel.id === ch.id ? "border-primary bg-accent" : "bg-background hover:border-primary"}`}
             >
