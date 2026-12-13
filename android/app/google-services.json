@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "192382561847",
+    "project_id": "imanfitness---athan-and-quran",
+    "storage_bucket": "imanfitness---athan-and-quran.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:192382561847:android:32844444e89783ff7259b2",
+        "android_client_info": {
+          "package_name": "com.alislammd.imanfitnesss"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8ftNGvAT0cayuUEPCyJfgBDzc1eWt2mI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

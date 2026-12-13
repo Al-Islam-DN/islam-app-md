@@ -2,67 +2,89 @@
 
 Native Android wrapper for ImanFitness. The real app stays hosted on
 Lovable at <https://islam-app-md.lovable.app> — this Android app loads
-that site full-screen and adds Android permissions (notifications,
-location for prayer times). Updating the Lovable site updates what the
-Android app shows; no new APK is needed for web changes.
+that site full-screen and adds Android permissions plus native
+Firebase push. Updating the Lovable site updates what the Android app
+shows; no new APK is needed for web changes.
 
 - Package: `com.alislammd.imanfitnesss` (same as the Play Store app)
-- Version: 1.0.7 (versionCode 10007, after Play bundle 10006 / 1.0.6)
-- Code: `android/` (plain Java + WebView, no extra dependencies)
-- Build: `.github/workflows/android.yml` (GitHub Actions)
+- Version: 1.0.7 (versionCode 10007)
+- Code: `android/` (plain Java + WebView + Firebase Messaging)
+- Play Store: Dawud already uploaded the signed v1.0.7 AAB to Play.
+  This GitHub wrapper now matches that AAB's permissions + Firebase.
+- Build: **not built yet, on purpose** (Dawud said do not build the
+  APK/AAB yet). The GitHub Actions workflow file is not in the repo
+  yet either, so there is no APK download until Dawud says build.
 
-## Download the APK
+## Firebase / push notifications
 
-1. Open this repository on GitHub → **Actions** tab.
-2. Open the latest **Build ImanFitness Android APK** run.
-   (If there is no run yet, choose the workflow and click **Run workflow**.)
-3. At the bottom, download the **ImanFitness-debug-apk** artifact.
-4. Unzip it to get `ImanFitness-1.0.7-debug.apk`.
+- `android/app/google-services.json` was extracted from Dawud's
+  signed Play AAB (`base/assets/google-services.json`). Project:
+  `imanfitness---athan-and-quran` — the same Firebase project behind
+  Lovable's Firebase Cloud Messaging connector. Package matches
+  `com.alislammd.imanfitnesss`. This file is public Firebase client
+  config, not a secret; it contains no signing key or password.
+- Gradle: `com.google.gms.google-services` plugin 4.4.2 (compatible
+  with Android Gradle Plugin 8.7.3) + Firebase BOM 33.5.1 +
+  `firebase-messaging`.
+- `ImanFirebaseMessagingService` receives FCM messages, shows them
+  on the high-importance **Prayer alerts** channel, and tapping opens
+  the app. Notification and data payloads (`title`/`body`) both work.
+- **Token registration status:** the native FCM token is fetched on
+  launch, refreshed on token rotation and after reboot, and stored
+  on-device (`PushTokenStore`). It is **not yet registered with the
+  Lovable backend**, because device registration there
+  (`registerPushDevice`) requires a signed-in Supabase session — the
+  native shell has no user session and must not invent an endpoint.
+  The token is exposed to the Lovable site only through a
+  host-checked JS bridge (`window.ImanFitnessAndroid.getFcmToken()`,
+  only on `islam-app-md.lovable.app`) so the web app can register it
+  after sign-in with the existing authenticated server function.
+  That small Lovable-side bridge call is the remaining backend step.
+  Until then, web push on the Lovable site works as before, and
+  native push can be tested by sending a test message to the device
+  token from the Firebase console.
 
-This repository is private, so downloading needs a GitHub account with
-access to the repo.
+## Permissions (matched to the Play AAB v1.0.7)
 
-## Install on a phone
-
-1. Copy the APK to the phone and tap it.
-2. Android will ask to allow installing from that app/browser
-   ("Install unknown apps") — allow it for that one source.
-3. Install, open **ImanFitness**, allow **Notifications** when asked.
-   Location is asked when the app needs prayer times for your area.
-
-## Permissions
-
-| Permission | Why |
+| Permission | Why / when requested |
 | --- | --- |
 | Internet + network state | Load the Lovable-hosted app |
-| Notifications (Android 13+ runtime) | Prayer-time / Athan alerts |
-| Fine + coarse location (runtime) | Accurate local prayer times; asked only when the web app requests geolocation |
-| Vibrate | Alert vibration |
-| Wake lock | Keep Athan audio playing while the app is open |
+| Notifications (Android 13+ runtime) | Prayer/Athan alerts via FCM; asked on first launch |
+| Fine + coarse location (runtime) | Accurate prayer times; asked only when the web app requests geolocation |
+| Background location (runtime) | Keep prayer times accurate while traveling; **never auto-asked** — explanation dialog first, only after fine location is granted, triggered by the site via `ImanFitnessAndroid.requestBackgroundLocation()` |
+| Exact alarm (`SCHEDULE_EXACT_ALARM`) | Exact-time Athan; user grants in system settings via `ImanFitnessAndroid.requestExactAlarm()`. Native alarm scheduling itself is not built yet |
+| Receive boot completed | Refresh FCM token after reboot (`BootReceiver`) |
+| Foreground service + media playback + location types | Declared to match the AAB. **No foreground-service component exists in this wrapper yet** — Play still needs the foreground-service declaration + demo video before a Play release relies on these |
+| Ignore battery optimizations | Keep Athan on time; asked only via `ImanFitnessAndroid.requestBatteryOptimization()` |
+| Full-screen intent | Full-screen Athan alert; restricted on Android 14+, Play policy applies |
+| Camera + microphone + modify audio (runtime) | Web features that ask; granted to the page only after the Android runtime grant |
+| Vibrate / wake lock | Alert vibration; keep Athan audio playing |
 
-Not included yet, on purpose: foreground-service and exact-alarm
-permissions (they need matching native features plus Play Console
-declarations), and camera/microphone (no feature needs them yet).
+Play declaration risk, plainly: background location, exact alarm,
+full-screen intent, and foreground-service permissions are all
+policy-sensitive on Play. They are declared here because Dawud's
+Play AAB already declares them and he asked to match it. A future
+Play release built from this wrapper needs the matching Play Console
+declarations (and a real foreground-service/alarm implementation)
+or those permissions should be removed before submission.
 
 ## Honest limits
 
-- **Debug-signed sideload APK.** It installs next to / instead of the
-  Play Store version only if the Play version is uninstalled first —
-  it **cannot update** a Play Store install because the signing key
-  is different. A Play release still needs the original upload key
-  (kept outside this repo, never commit a keystore) and an AAB build.
-- **Push notifications inside the APK are not wired yet.** The
-  notification permission is declared and requested, but native push
-  delivery needs Firebase `google-services.json` for package
-  `com.alislammd.imanfitnesss` plus Firebase Cloud Messaging code in
-  `android/`. That is the next step. Web push on the Lovable site is
-  separate and unchanged.
-- **Background Athan alarms are not native yet.** Alerts work while
-  the app is open; exact-time background Athan needs the alarm /
-  foreground-service work above.
+- **No APK/AAB has been built from this wrapper yet** (Dawud's
+  instruction). Code is compile-checked by review only; first real
+  compile proof comes when he allows a build.
+- **Debug-signed sideload APK** (when built) cannot update a Play
+  Store install — different signing key. A Play release needs the
+  original upload key, kept outside this repo. **Never commit a
+  keystore or its password**, even though Dawud said he does not
+  mind sharing it: anyone with it can sign fake updates.
+- **Native Athan background alarms are not built yet.** Exact-alarm
+  and boot permissions/helpers are in place, but there is no native
+  schedule store, so `BootReceiver` only refreshes the FCM token —
+  it does not fake alarm rescheduling.
 - The app needs internet; offline it shows a retry screen.
 
-## Build locally (optional)
+## Build locally (only when Dawud says build)
 
 Needs JDK 17 and Gradle 8.9 (no wrapper jar is committed):
 

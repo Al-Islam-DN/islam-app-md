@@ -1,32 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Permissions matched to Dawud's signed Play AAB (v1.0.7).
+         Runtime permissions are requested in MainActivity only when
+         the matching feature is used; see ANDROID.md for the table
+         and Play declaration risks. -->
+
     <!-- Load the Lovable-hosted ImanFitness web app -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Prayer-time / Athan notifications (runtime permission on Android 13+).
-         Native push delivery still needs Firebase google-services.json;
-         see ANDROID.md. The permission is declared and requested now so
-         the app is ready for that step. -->
+    <!-- Prayer-time / Athan notifications (runtime on Android 13+).
+         Native delivery: Firebase Cloud Messaging, see
+         ImanFirebaseMessagingService + google-services.json. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Prayer times for the user's location. Requested at runtime only
-         when the web app asks for geolocation. -->
+    <!-- Exact-time Athan alarms. User grants via system settings
+         (Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM helper in
+         MainActivity); native alarm scheduling is not built yet. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- Re-check FCM token after reboot (BootReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Declared to match the Play AAB. No foreground-service
+         component exists in this wrapper yet, so Play will still
+         need the foreground-service declaration + demo before a
+         Play release using these. See ANDROID.md. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- Prayer times. Fine/coarse requested when the web app asks
+         for geolocation; background location only after fine is
+         granted, via the explanation flow in MainActivity. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
-    <!-- Vibration for alerts, wake lock while Athan audio plays in-app -->
+    <!-- Keep Athan alerts on time on aggressive battery savers.
+         Requested only through the helper in MainActivity. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Full-screen Athan alert intent (restricted on Android 14+;
+         Play policy applies). Declared to match the AAB. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <!-- Camera/microphone for web features that ask (runtime,
+         only on WebView permission request). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- Vibration for alerts, wake lock while Athan audio plays -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Deliberately NOT declared yet (Play declaration history):
-         FOREGROUND_SERVICE*, SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM,
-         RECORD_AUDIO, CAMERA. Add only with the matching native feature
-         and Play Console declaration. -->
-
     <uses-feature
         android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
         android:required="false" />
 
     <application
@@ -48,5 +85,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Firebase Cloud Messaging -->
+        <service
+            android:name=".ImanFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="prayer_alerts" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_launcher" />
+
+        <!-- After reboot: refresh FCM token (no fake alarm reschedule) -->
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

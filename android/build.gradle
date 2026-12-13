@@ -2,4 +2,7 @@
 // this project only builds the native Android wrapper in android/app.
 plugins {
     id "com.android.application" version "8.7.3" apply false
+    // Firebase (google-services.json extracted from Dawud's Play AAB;
+    // project imanfitness---athan-and-quran, package matches).
+    id "com.google.gms.google-services" version "4.4.2" apply false
 }

@@ -1,5 +1,6 @@
 plugins {
     id "com.android.application"
+    id "com.google.gms.google-services"
 }
 
 android {
@@ -39,7 +40,11 @@ android {
     }
 }
 
-// No third-party dependencies: framework Activity + WebView only,
-// so the build stays small and robust. The app UI is the Lovable site.
+// Firebase Cloud Messaging only; the app UI is the Lovable site.
+// google-services.json (in this folder) is public Firebase client
+// config for package com.alislammd.imanfitnesss, taken from the
+// signed Play AAB. It is not a secret and contains no signing key.
 dependencies {
+    implementation platform("com.google.firebase:firebase-bom:33.5.1")
+    implementation "com.google.firebase:firebase-messaging"
 }
