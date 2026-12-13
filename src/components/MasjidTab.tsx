@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone } from "lucide-react";
+import { DemoMasjid } from "@/components/DemoMasjid";
 
 export type Masjid = {
   id: string;
@@ -228,6 +229,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       </button>
       <p className="text-center text-xs text-muted-foreground">Masjid adding is a free feature. Create it, get your 🕌 masjid badge next to your name, add pictures & video.</p>
       {sent && <p role="status" className="text-center text-sm text-primary">{sent}</p>}
+
+      <DemoMasjid />
 
       <Link to="/staff" data-tour="employee-area"
         className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/50 bg-card py-3.5 text-sm font-semibold text-primary hover:bg-accent active:scale-[0.98]">
