@@ -16,49 +16,19 @@ export type Masjid = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const STARTERS: Masjid[] = [
-  {
-    id: "haram-hub",
-    name: "Masjid Al-Haram Hub",
-    area: "City Center",
-    iqamah: { Fajr: "05:30", Dhuhr: "13:00", Asr: "16:45", Maghrib: "Sunset + 10m", Isha: "21:00" },
-    events: [
-      { title: "Jumu'ah Khutbah — Arabic & English", when: "Friday · 12:30" },
-      { title: "Weekly Tafsir Circle", when: "Saturdays after Maghrib" },
-      { title: "Community Iftar Prep", when: "Monthly · Volunteers welcome" },
-    ],
-  },
-  {
-    id: "downtown",
-    name: "Downtown Islamic Center",
-    area: "Downtown",
-    iqamah: { Fajr: "05:45", Dhuhr: "13:15", Asr: "17:00", Maghrib: "Sunset + 5m", Isha: "21:15" },
-    events: [
-      { title: "Sisters' Halaqa", when: "Wednesdays · 18:00" },
-      { title: "Youth Quran Club", when: "Sundays · 11:00" },
-    ],
-  },
-  {
-    id: "musallah",
-    name: "Neighborhood Musallah",
-    area: "North District",
-    iqamah: { Fajr: "05:40", Dhuhr: "13:10", Asr: "16:50", Maghrib: "Sunset + 8m", Isha: "21:05" },
-    events: [
-      { title: "Fajr Breakfast", when: "First Saturday of the month" },
-      { title: "Kids' Arabic Class", when: "Tuesdays · 17:30" },
-    ],
-  },
-];
 
 const LS_MINE = "myMasjids";
 const LS_CHOICE = "myLocalMasjid";
 
+const DEMO_IDS = ["haram-hub", "downtown", "musallah"];
+
 export function getLocalMasjid(): Masjid | null {
   const id = localStorage.getItem(LS_CHOICE);
   if (!id) return null;
+  if (DEMO_IDS.includes(id)) { localStorage.removeItem(LS_CHOICE); return null; }
   let mine: Masjid[] = [];
   try { mine = JSON.parse(localStorage.getItem(LS_MINE) ?? "[]"); } catch { /* ignore */ }
-  return [...STARTERS, ...mine].find((m) => m.id === id) ?? null;
+  return mine.find((m) => m.id === id) ?? null;
 }
 
 export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean }) {
@@ -79,11 +49,17 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
   const [requesting, setRequesting] = useState<string | null>(null);
   const [requested, setRequested] = useState<Record<string, boolean>>({});
   const [requestMsg, setRequestMsg] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [myRequests, setMyRequests] = useState<Record<string, string>>({});
+  const [employeeOf, setEmployeeOf] = useState<string[]>([]);
 
   useEffect(() => {
     try { setMine(JSON.parse(localStorage.getItem(LS_MINE) ?? "[]")); } catch { /* ignore */ }
     setChoice(localStorage.getItem(LS_CHOICE));
-    void supabase.from("masjids").select("id,name,area,iqamah,event,masjid_events(title,when_text)").eq("status", "approved").then(({ data }) => {
+    void supabase.from("masjids").select("id,name,area,iqamah,event,masjid_events(title,when_text)").eq("status", "approved").then(({ data, error }) => {
+      setLoading(false);
+      if (error) { setLoadError("Masjids could not load. Check your connection and reopen this tab."); return; }
       setApproved((data ?? []).map((r) => ({ id: r.id, name: r.name, area: r.area, approved: true, iqamah: (r.iqamah ?? {}) as Record<string, string>, events: [...(r.event ? [{ title: r.event, when: "See notice board" }] : []), ...r.masjid_events.map(e => ({ title: e.title, when: e.when_text }))] })));
     });
     void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
@@ -91,9 +67,20 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
     return () => authSub.subscription.unsubscribe();
   }, []);
   const [approved, setApproved] = useState<Masjid[]>([]);
+  useEffect(() => {
+    if (!userId) { setMyRequests({}); setEmployeeOf([]); return; }
+    void supabase.from("masjid_employee_requests").select("masjid_id,status,created_at").eq("user_id", userId).order("created_at", { ascending: false }).then(({ data }) => {
+      const latest: Record<string, string> = {};
+      for (const r of data ?? []) if (!(r.masjid_id in latest)) latest[r.masjid_id] = r.status;
+      setMyRequests(latest);
+    });
+    void supabase.from("masjid_employees").select("masjid_id").eq("user_id", userId).then(({ data }) => {
+      setEmployeeOf((data ?? []).map((r) => r.masjid_id));
+    });
+  }, [userId]);
   const [sent, setSent] = useState("");
 
-  const all = useMemo(() => [...STARTERS, ...approved, ...mine], [approved, mine]);
+  const all = useMemo(() => [...approved, ...mine], [approved, mine]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return all;
@@ -161,9 +148,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
     setRequesting(null);
     if (!error) {
       setRequested((prev) => ({ ...prev, [m.id]: true }));
+      setMyRequests((prev) => ({ ...prev, [m.id]: "pending" }));
       setRequestMsg((prev) => ({ ...prev, [m.id]: `Request sent. ImanFitness staff must verify you work at ${m.name} and approve it before you get employee access — then open the employee area above.` }));
     } else if (error.code === "23505") {
       setRequested((prev) => ({ ...prev, [m.id]: true }));
+      setMyRequests((prev) => ({ ...prev, [m.id]: "pending" }));
       setRequestMsg((prev) => ({ ...prev, [m.id]: "You already have a pending request for this masjid. Staff must verify and approve it before you get employee access." }));
     } else if (error.code === "42P01" || error.code === "PGRST205") {
       setRequestMsg((prev) => ({ ...prev, [m.id]: "Employee requests are temporarily unavailable. Please try again later." }));
@@ -201,10 +190,15 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       </label>
 
       <div className="flex flex-col gap-4">
-        {filtered.length === 0 && (
-          <p className="rounded-2xl border bg-card p-5 text-center text-sm text-muted-foreground">
-            No masjids match “{query}”. Try another search, or add yours above.
-          </p>
+        {loading && <p className="rounded-2xl border bg-card p-5 text-center text-sm text-muted-foreground">Loading masjids…</p>}
+        {loadError && <p role="alert" className="rounded-2xl border border-destructive/40 bg-card p-5 text-center text-sm text-destructive">{loadError}</p>}
+        {!loading && !loadError && filtered.length === 0 && (
+          <div className="rounded-2xl border bg-card p-6 text-center">
+            <p className="font-display text-xl">No masjids yet</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {query ? `No masjids match “${query}”. Try another search, or add yours above.` : "Real masjids will appear here once they are added and approved. Tap “Add Your Masjid” above to add yours — ImanFitness staff review it before it shows for everyone."}
+            </p>
+          </div>
         )}
         {filtered.map((m) => (
           <article key={m.id} className={`rounded-2xl border bg-card p-5 ${choice === m.id ? "border-primary glow" : ""}`}>
@@ -212,6 +206,13 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
               <div>
                 <h3 className="font-display text-xl">{m.name}</h3>
                 <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} /> {m.area}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {m.approved && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Approved</span>}
+                  {m.mine && <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">On this device</span>}
+                  {employeeOf.includes(m.id) && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">You are an employee</span>}
+                  {myRequests[m.id] === "pending" && !employeeOf.includes(m.id) && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Request pending</span>}
+                  {myRequests[m.id] === "declined" && !employeeOf.includes(m.id) && <span className="rounded-full border border-destructive/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive">Request declined</span>}
+                </div>
               </div>
               {m.mine && (
                 <button aria-label={`Remove ${m.name}`} onClick={() => remove(m.id)}
@@ -253,10 +254,14 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
             </button>
             {m.approved && UUID_RE.test(m.id) && (
               <div className="mt-2">
-                {userId ? (
-                  <button onClick={() => void requestAccess(m)} disabled={requesting === m.id || requested[m.id]}
+                {employeeOf.includes(m.id) ? (
+                  <Link to="/staff" className="block w-full rounded-xl bg-primary py-2.5 text-center text-sm font-semibold text-primary-foreground">
+                    Open employee area — manage this masjid
+                  </Link>
+                ) : userId ? (
+                  <button onClick={() => void requestAccess(m)} disabled={requesting === m.id || requested[m.id] || myRequests[m.id] === "pending"}
                     className="w-full rounded-xl border py-2.5 text-sm font-semibold text-muted-foreground hover:bg-accent disabled:opacity-60">
-                    {requested[m.id] ? "Employee request pending approval" : requesting === m.id ? "Sending request…" : "Request employee access"}
+                    {myRequests[m.id] === "pending" || requested[m.id] ? "⏳ Employee request pending approval" : requesting === m.id ? "Sending request…" : myRequests[m.id] === "declined" ? "Request employee access again" : "Request employee access"}
                   </button>
                 ) : (
                   <Link to="/auth"
@@ -275,6 +280,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         <h3 className="flex items-center gap-2 font-display text-xl">
           <CalendarDays size={18} className="text-primary" /> Community Announcements
         </h3>
+        {allEvents.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No announcements yet. Approved masjids' events will show here.</p>}
         <ul className="mt-3 max-h-64 divide-y overflow-y-auto">
           {allEvents.map((e, i) => (
             <li key={i} className="py-2.5 text-sm">
@@ -286,7 +292,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       </section>
 
       <p className="text-center text-xs text-muted-foreground">
-        Starter listings are examples — add your own masjid to make it yours.
+        Only real, staff-approved masjids are listed — add yours above.
       </p>
 
       {formOpen && canAdd && (
@@ -330,7 +336,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                 Register Masjid
               </button>
               <p className="text-center text-[11px] text-muted-foreground">
-                Saved on this device only — no account needed.
+                Saved on this device. Sign in and it is also sent to ImanFitness staff for approval.
               </p>
             </div>
           </div>

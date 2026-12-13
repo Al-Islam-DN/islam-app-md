@@ -26,6 +26,7 @@ function StaffPage() {
   const [requests, setRequests] = useState<R[]>([]);
   const [requestsMsg, setRequestsMsg] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
+  const [myRequests, setMyRequests] = useState<R[]>([]);
 
   const load = async (isStaff = globalStaff) => {
     let query = supabase.from("masjids").select("id,name,area,event,status,created_at,iqamah,masjid_events(id,title,when_text)").order("created_at", { ascending: false });
@@ -62,7 +63,13 @@ function StaffPage() {
       const { data: ok } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "staff" });
       if (!ok) {
         const { data: memberships } = await supabase.from("masjid_employees").select("id").eq("user_id", data.user.id).limit(1);
-        if (!memberships?.length) return setState("denied");
+        if (!memberships?.length) {
+          const { data: mine } = await supabase.from("masjid_employee_requests")
+            .select("id,masjid_id,user_id,status,created_at,masjids(name,area)")
+            .eq("user_id", data.user.id).order("created_at", { ascending: false });
+          setMyRequests(mine ?? []);
+          return setState("denied");
+        }
       }
       setGlobalStaff(!!ok); await load(!!ok); setState("ok");
     })().catch(() => { setMessage("Employee details could not load. Please refresh and try again."); setState("denied"); });
@@ -92,7 +99,23 @@ function StaffPage() {
   if (state !== "ok") return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 p-6 text-center">
       <h1 className="font-display text-3xl text-primary">Employee area</h1>
-      <p className="text-sm text-muted-foreground">{state === "out" ? "Sign in with your employee account." : "This account doesn't have employee access."}</p>
+      <p className="text-sm text-muted-foreground">{state === "out" ? "Sign in with your employee account." : "This account doesn't have employee access yet."}</p>
+      {state === "denied" && myRequests.length > 0 && (
+        <div className="flex flex-col gap-2 text-left">
+          {myRequests.map((r) => (
+            <div key={r.id} className="rounded-xl border bg-card p-3">
+              <p className="text-sm font-semibold">{r.masjids?.name ?? "Masjid"}</p>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${r.status === "approved" ? "bg-primary text-primary-foreground" : r.status === "declined" ? "border border-destructive/50 text-destructive" : "border border-primary/50 text-primary"}`}>
+                {r.status === "pending" ? "⏳ Pending staff approval" : r.status}
+              </span>
+              <p className="mt-1 text-xs text-muted-foreground">Requested {new Date(r.created_at).toLocaleDateString()}{r.status === "declined" ? " — you can request again from the Masjid tab." : r.status === "pending" ? " — staff must verify you work there." : ""}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {state === "denied" && myRequests.length === 0 && (
+        <p className="text-xs text-muted-foreground">Work at a masjid? Open the Masjid tab in the app, find your masjid, and tap “Request employee access”. Staff verify and approve you here.</p>
+      )}
       <Link to="/auth" className="rounded-xl bg-primary py-2.5 font-semibold text-primary-foreground">Employee sign in</Link>
       <Link to="/" className="text-xs text-muted-foreground">← Back to app</Link>
     </div>
@@ -102,9 +125,13 @@ function StaffPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <h1 className="truncate font-display text-2xl text-primary">ImanFitness Employee</h1>
-        <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut().then(() => setState("out"))}>Sign out</Button>
+        <div className="flex shrink-0 gap-2">
+          <Button variant="outline" size="sm" onClick={() => void load().then(() => setMessage("Refreshed.")).catch(() => setMessage("Refresh failed. Try again."))}>Refresh</Button>
+          <Button variant="outline" size="sm" onClick={() => void supabase.auth.signOut().then(() => setState("out"))}>Sign out</Button>
+        </div>
       </header>
-      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      <p className="text-xs text-muted-foreground">{globalStaff ? "👑 ImanFitness staff — you review masjids and employee requests." : "🕌 Masjid employee — you manage your assigned masjid's Iqamah times and events."}</p>
+      {message && <p role="status" className="rounded-xl border border-primary/40 bg-card p-3 text-sm text-primary">{message}</p>}
       {globalStaff && (
         <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
           <h2 className="font-display text-xl text-primary">Employee access requests{requests.length ? ` (${requests.length} pending)` : ""}</h2>
@@ -138,12 +165,12 @@ function StaffPage() {
           </Button>
         ))}
       </div>}
-      {tab === "masjids" && (masjids.length === 0 ? <p className="text-sm text-muted-foreground">No masjid submissions yet.</p> :
+      {tab === "masjids" && (masjids.length === 0 ? <div className="rounded-2xl border bg-card p-6 text-center"><p className="font-display text-xl">No masjids yet</p><p className="mt-2 text-sm text-muted-foreground">{globalStaff ? "When someone adds a masjid in the app, it appears here for review." : "You are not assigned to a masjid yet. Request employee access from the Masjid tab."}</p></div> :
         masjids.map((m) => (
           <article key={m.id} className="rounded-2xl border bg-card p-4">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <div className="min-w-0"><h2 className="truncate font-semibold">{m.name}</h2><p className="text-xs text-muted-foreground">{m.area} · {new Date(m.created_at).toLocaleDateString()}</p></div>
-              <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs capitalize">{m.status}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${m.status === "approved" ? "bg-primary text-primary-foreground" : m.status === "declined" ? "border border-destructive/50 text-destructive" : "border border-primary/50 text-primary"}`}>{m.status === "pending" ? "⏳ Pending review" : m.status}</span>
             </div>
             {m.event && <p className="mt-2 text-sm">📣 {m.event}</p>}
             {globalStaff && <div className="mt-3 flex flex-wrap gap-2">
