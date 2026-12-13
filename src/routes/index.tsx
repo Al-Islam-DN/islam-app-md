@@ -20,6 +20,7 @@ import { BackgroundCenter } from "@/components/BackgroundCenter";
 import { showAppNotification } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 import { PushCenter } from "@/components/PushCenter";
+import { ContactCard } from "@/components/ContactCard";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -335,6 +336,7 @@ function Index() {
             ))}
           </div>
           <PremiumCard user={user} tier={tier} refresh={refreshTier} />
+          <ContactCard />
           {EnableCard || <p className="text-center text-sm text-primary">✓ Audio & alerts enabled</p>}
           <section className="rounded-2xl border bg-card p-5">
             <h2 className="font-display text-2xl text-primary">Theme</h2>
@@ -485,6 +487,11 @@ function Index() {
         Quran recitations powered by <a className="font-bold text-primary underline" href="https://al-quran-al-ghani.vercel.app" target="_blank" rel="noopener noreferrer">Al-Quran Al Ghani</a>
       </p>
       <p className="mt-2 text-center text-xs tracking-[0.25em] text-primary">( MADE BY AL-ISLAM MD )</p>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        Contact: <a className="font-semibold text-primary underline" href="mailto:al-islam-md@agentmail.to">al-islam-md@agentmail.to</a>
+        {" · "}<a className="font-semibold text-primary underline" href="https://al-islam-md.netlify.app" target="_blank" rel="noopener noreferrer">al-islam-md.netlify.app</a>
+        {" · "}<button type="button" onClick={() => setTab("settings")} className="font-semibold text-primary underline">All contact emails</button>
+      </p>
       <Splash />
       <AppTour replay={tourReplay} onTabChange={setTab} />
       <nav aria-label="Computer" className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-card/95 p-5 backdrop-blur lg:flex">

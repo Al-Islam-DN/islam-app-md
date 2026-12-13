@@ -367,6 +367,12 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       <p className="text-center text-xs text-muted-foreground">
         Only real, staff-approved masjids are listed — add yours above.
       </p>
+      <p className="text-center text-xs text-muted-foreground">
+        Need help with your masjid listing? Email{" "}
+        <a className="font-semibold text-primary underline" href="mailto:support-al-islam-md@agentmail.to">support-al-islam-md@agentmail.to</a>
+        {" "}or apps help{" "}
+        <a className="font-semibold text-primary underline" href="mailto:al-islam-md-apps@agentmail.to">al-islam-md-apps@agentmail.to</a>
+      </p>
 
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-4 backdrop-blur-sm sm:items-center">
