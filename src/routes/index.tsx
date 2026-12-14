@@ -25,6 +25,7 @@ import { VideosTab } from "@/components/VideosTab";
 import { MasjidalFeatures } from "@/components/MasjidalFeatures";
 import { TrackerTab } from "@/components/TrackerTab";
 import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
+import { BigDisplayCenter, BigDisplayEntry } from "@/components/BigDisplayCenter";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -374,6 +375,7 @@ function Index() {
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
           <InstallAppCard />
+          <BigDisplayEntry onOpen={() => setDisplay(true)} />
           <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
           <div data-tour="notifications"><BackgroundCenter onEnable={enable} /></div>
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay tour 🧭</Button>
@@ -484,7 +486,7 @@ function Index() {
 
       {tab === "tracker" && <TrackerTab userId={user?.id} userName={user?.user_metadata?.full_name || user?.email} />}
       {tab === "videos" && <VideosTab />}
-      {tab === "more" && <MoreTab onDisplay={() => setDisplay(true)} />}
+      {tab === "more" && (<div className="flex flex-col gap-5"><BigDisplayEntry onOpen={() => setDisplay(true)} /><MoreTab onDisplay={() => setDisplay(true)} /></div>)}
       {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd />}
 
 
@@ -572,26 +574,7 @@ function Index() {
       </nav>
 
       {display && (
-        <div className="fixed inset-0 z-[45] flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-6 text-center">
-          <button aria-label="Close display" onClick={() => setDisplay(false)} className="absolute right-4 top-4 text-muted-foreground hover:text-primary"><X size={28} /></button>
-          <p className="font-display text-5xl text-primary">ImanFitness</p>
-          <p className="font-mono text-7xl tabular-nums sm:text-8xl">{now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
-          <p className="text-sm text-muted-foreground">{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · {today?.hijri}</p>
-          <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Next · {next?.name ?? "—"}</p>
-            <p className="font-mono text-4xl tabular-nums text-primary">{next ? fmt(remaining) : "--:--:--"}</p>
-          </div>
-          {times && (
-            <div className="grid w-full max-w-2xl grid-cols-5 gap-2">
-              {PRAYERS.map((p) => (
-                <div key={p} className={`rounded-2xl border p-3 ${next?.name === p ? "border-primary bg-accent text-primary" : "bg-card"}`}>
-                  <p className="text-xs sm:text-sm">{p}</p>
-                  <p className="font-mono text-lg tabular-nums sm:text-2xl">{times[p]}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <BigDisplayCenter times={times} nextName={next?.name} countdown={next ? fmt(remaining) : "--:--:--"} now={now} hijri={today?.hijri} place={place} localMasjid={localMasjid} onClose={() => setDisplay(false)} />
       )}
 
 
