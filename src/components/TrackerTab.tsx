@@ -9,12 +9,23 @@ const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 type PrayerState = "ontime" | "late" | "missed";
 type DayRec = {
   prayers: Record<string, PrayerState>;
-  habits: Record<string, boolean>;
+  habits: Record<string, boolean | number>;
   adhkar: Record<string, boolean>;
   dhikr: number;
   sabr?: boolean;
 };
-type Habit = { id: string; name: string; icon: string };
+type HabitType = "check" | "count" | "minutes" | "pages";
+type Habit = {
+  id: string; name: string; icon: string; type?: HabitType; goal?: number;
+  days?: number[]; reminder?: string; color?: string; archived?: boolean;
+};
+const habitGoal = (h: Habit) => Math.max(1, h.goal ?? 1);
+const habitValue = (r: DayRec | undefined, h: Habit) => {
+  const v = r?.habits[h.id];
+  return v === true ? habitGoal(h) : typeof v === "number" ? v : 0;
+};
+const habitDone = (r: DayRec | undefined, h: Habit) => habitValue(r, h) >= habitGoal(h);
+const habitScheduled = (h: Habit, d = new Date()) => !h.archived && (!h.days?.length || h.days.includes(d.getDay()));
 type FamilyInfo = { circleId: string; code: string; name: string; displayName: string; share: boolean };
 type TrackerState = {
   days: Record<string, DayRec>;
@@ -40,7 +51,7 @@ const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padS
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const prayersDone = (r?: DayRec) => PRAYER_NAMES.filter((p) => r?.prayers[p] === "ontime" || r?.prayers[p] === "late").length;
 const isGolden = (r: DayRec | undefined, habits: Habit[]) =>
-  !!r && prayersDone(r) === 5 && habits.every((h) => r.habits[h.id]);
+  !!r && prayersDone(r) === 5 && habits.filter((h) => !h.archived).every((h) => habitDone(r, h));
 
 function loadState(): TrackerState {
   const base: TrackerState = {
@@ -67,7 +78,7 @@ export function TrackerHomeCard({ onOpen }: { onOpen: () => void }) {
   try { s = loadState(); } catch { return null; }
   const today = s.days[dateKey(new Date())];
   const done = prayersDone(today);
-  const habitsDone = s.habits.filter((h) => today?.habits[h.id]).length;
+  const habitsDone = s.habits.filter((h) => !h.archived && habitDone(today, h)).length;
   let streak = 0;
   for (let i = 0; i < 365; i++) {
     const r = s.days[dateKey(addDays(new Date(), -i))];
@@ -84,7 +95,7 @@ export function TrackerHomeCard({ onOpen }: { onOpen: () => void }) {
         </span>
       </span>
       <span className="mt-1 block text-xs text-muted-foreground">
-        Prayers {done}/5 · Habits {habitsDone}/{s.habits.length} · Dhikr {today?.dhikr ?? 0} today — tap to check off. Everything free.
+        Prayers {done}/5 · Habits {habitsDone}/{s.habits.filter((h) => !h.archived).length} · Dhikr {today?.dhikr ?? 0} today — tap to check off. Everything free.
       </span>
       <span className="mt-1 block text-[11px] text-muted-foreground">
         Widget tip: add ImanFitness to your home screen (browser menu → Add to Home screen) for one-tap access.
@@ -97,6 +108,14 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
   const [state, setState] = useState<TrackerState>(() => loadState());
   const [view, setView] = useState<"today" | "week" | "month">("today");
   const [newHabit, setNewHabit] = useState("");
+  const [habitIcon, setHabitIcon] = useState("⭐");
+  const [habitType, setHabitType] = useState<HabitType>("check");
+  const [habitGoalInput, setHabitGoalInput] = useState(1);
+  const [habitDays, setHabitDays] = useState<number[]>([]);
+  const [habitReminder, setHabitReminder] = useState("");
+  const [habitColor, setHabitColor] = useState("#10b981");
+  const [editingHabit, setEditingHabit] = useState<string | null>(null);
+  const reminderFired = useRef(new Set<string>());
   const [syncMsg, setSyncMsg] = useState("");
   const [members, setMembers] = useState<Array<{ user_id: string; display_name: string; today: { prayers?: number; dhikr?: number; golden?: boolean }; month_points: number }>>([]);
   const [duas, setDuas] = useState<Array<{ id: string; display_name: string; text: string }>>([]);
@@ -148,6 +167,25 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
     return () => clearTimeout(id);
   }, [state, userId]);
 
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = new Date();
+      const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      for (const h of state.habits) {
+        if (!h.reminder || h.reminder !== hm || !habitScheduled(h, now)) continue;
+        if (habitDone(state.days[todayKey], h)) continue;
+        const key = `${h.id}-${todayKey}-${hm}`;
+        if (reminderFired.current.has(key)) continue;
+        reminderFired.current.add(key);
+        if ("Notification" in window && Notification.permission === "granted") {
+          try { new Notification(`Tracker reminder: ${h.icon} ${h.name}`, { body: "Time for your custom tracker goal." }); } catch { /* ignore */ }
+        }
+        navigator.vibrate?.([150, 80, 150]);
+      }
+    }, 20000);
+    return () => clearInterval(id);
+  }, [state.habits, state.days, todayKey]);
+
   const streak = useMemo(() => {
     let n = 0;
     for (let i = 0; i < 365; i++) {
@@ -172,7 +210,7 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
     .reduce((a, b) => a + b, 0);
   const monthPoints = Object.entries(state.days)
     .filter(([k]) => k.startsWith(todayKey.slice(0, 7)))
-    .reduce((sum, [, r]) => sum + prayersDone(r) * 10 + Object.values(r.habits).filter(Boolean).length * 5 + Math.floor(r.dhikr / 10), 0);
+    .reduce((sum, [, r]) => sum + prayersDone(r) * 10 + state.habits.filter((h) => habitDone(r, h)).length * 5 + Math.floor(r.dhikr / 10), 0);
 
   const analysis = useMemo(() => {
     const last30 = Array.from({ length: 30 }, (_, i) => state.days[dateKey(addDays(new Date(), -i))]);
@@ -180,9 +218,9 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
       name: p,
       pct: Math.round((last30.filter((r) => r?.prayers[p] === "ontime" || r?.prayers[p] === "late").length / 30) * 100),
     }));
-    const habitPct = state.habits.map((h) => ({
+    const habitPct = state.habits.filter((h) => !h.archived).map((h) => ({
       name: `${h.icon} ${h.name}`,
-      pct: Math.round((last30.filter((r) => r?.habits[h.id]).length / 30) * 100),
+      pct: Math.round((last30.filter((r) => habitDone(r, h)).length / 30) * 100),
     }));
     return { prayerPct, habitPct };
   }, [state]);
@@ -368,37 +406,159 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
       </section>
 
       <section className="rounded-2xl border bg-card p-5">
-        <h3 className="font-display text-xl">🌱 Habits</h3>
+        <h3 className="font-display text-xl">🌱 Custom things to track</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Track anything: check-off, count, minutes or pages — your goal, days, reminder and color. All free.</p>
         <ul className="mt-3 flex flex-col gap-2">
-          {state.habits.map((h) => (
-            <li key={h.id} className="flex items-center gap-2">
-              <button onClick={() => updateDay((r) => ({ ...r, habits: { ...r.habits, [h.id]: !r.habits[h.id] } }))}
-                aria-pressed={!!today.habits[h.id]}
-                className={`flex-1 rounded-xl border p-3 text-left text-sm font-semibold ${today.habits[h.id] ? "border-primary bg-accent text-primary" : ""}`}>
-                {today.habits[h.id] ? "✓ " : ""}{h.icon} {h.name}
-              </button>
-              <button aria-label={`Delete ${h.name}`}
-                onClick={() => save({ ...state, habits: state.habits.filter((x) => x.id !== h.id) })}
-                className="text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
-            </li>
-          ))}
+          {state.habits.filter((h) => !h.archived).map((h) => {
+            const val = habitValue(today, h);
+            const goal = habitGoal(h);
+            const done = val >= goal;
+            const scheduled = habitScheduled(h);
+            const setVal = (v: number) => updateDay((r) => ({ ...r, habits: { ...r.habits, [h.id]: Math.max(0, v) } }));
+            return (
+              <li key={h.id} className={`rounded-xl border p-3 ${done ? "bg-accent" : ""}`} style={{ borderColor: h.color || undefined }}>
+                <div className="flex items-center gap-2">
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: h.color || "#10b981" }} />
+                  <span className="flex-1 text-sm font-semibold">{done ? "✓ " : ""}{h.icon} {h.name}
+                    <span className="block text-[11px] font-normal text-muted-foreground">
+                      {h.type ?? "check"} · goal {goal}{h.type === "minutes" ? " min" : h.type === "pages" ? " pages" : ""}
+                      {h.days?.length ? ` · ${h.days.map((d) => ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d]).join(" ")}` : " · every day"}
+                      {h.reminder ? ` · 🔔 ${h.reminder}` : ""}{scheduled ? "" : " · not today"}
+                    </span>
+                  </span>
+                  <button aria-label={`Edit ${h.name}`} className="text-xs text-primary underline"
+                    onClick={() => {
+                      setEditingHabit(h.id); setNewHabit(h.name); setHabitIcon(h.icon);
+                      setHabitType(h.type ?? "check"); setHabitGoalInput(goal);
+                      setHabitDays(h.days ?? []); setHabitReminder(h.reminder ?? "");
+                      setHabitColor(h.color ?? "#10b981");
+                    }}>Edit</button>
+                  <button aria-label={`Archive ${h.name}`} className="text-xs text-muted-foreground underline"
+                    onClick={() => save({ ...state, habits: state.habits.map((x) => x.id === h.id ? { ...x, archived: true } : x) })}>Archive</button>
+                  <button aria-label={`Delete ${h.name}`}
+                    onClick={() => save({ ...state, habits: state.habits.filter((x) => x.id !== h.id) })}
+                    className="text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
+                </div>
+                {(h.type ?? "check") === "check" ? (
+                  <button onClick={() => setVal(done ? 0 : goal)} aria-pressed={done}
+                    className={`mt-2 w-full rounded-lg border py-2 text-sm font-semibold ${done ? "border-primary bg-primary text-primary-foreground" : ""}`}>
+                    {done ? "✓ Done today" : "Check off"}
+                  </button>
+                ) : (
+                  <div className="mt-2">
+                    <div className="flex items-center gap-2">
+                      <button aria-label={`Less ${h.name}`} onClick={() => setVal(val - 1)} className="rounded-lg border px-3 py-2 font-bold">−</button>
+                      <span className="flex-1 text-center font-mono font-bold">{val} / {goal} {h.type === "minutes" ? "min" : h.type === "pages" ? "pages" : ""}</span>
+                      <button aria-label={`More ${h.name}`} onClick={() => setVal(val + 1)} className="rounded-lg bg-primary px-3 py-2 font-bold text-primary-foreground">+</button>
+                      {h.type === "minutes" && <button onClick={() => setVal(val + 5)} className="rounded-lg border px-2 py-2 text-xs">+5</button>}
+                      {h.type === "pages" && <button onClick={() => setVal(val + 5)} className="rounded-lg border px-2 py-2 text-xs">+5</button>}
+                    </div>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-secondary">
+                      <div className="h-full" style={{ width: `${Math.min(100, (val / goal) * 100)}%`, background: h.color || "#10b981" }} />
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
-        <div className="mt-3 flex gap-2">
-          <input value={newHabit} onChange={(e) => setNewHabit(e.target.value)} maxLength={40}
-            placeholder="New habit (e.g. Morning adhkar)" className="flex-1 rounded-xl border bg-background px-3 py-2 text-sm" />
-          <button onClick={() => {
-            const name = newHabit.trim();
-            if (!name) return;
-            save({ ...state, habits: [...state.habits, { id: `h-${Date.now()}`, name, icon: "⭐" }] });
-            setNewHabit("");
-          }} className="flex items-center gap-1 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
-            <Plus size={16} /> Add
-          </button>
+        {state.habits.some((h) => h.archived) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+            Archived:
+            {state.habits.filter((h) => h.archived).map((h) => (
+              <button key={h.id} className="rounded-full border px-2 py-1"
+                onClick={() => save({ ...state, habits: state.habits.map((x) => x.id === h.id ? { ...x, archived: false } : x) })}>
+                {h.icon} {h.name} · restore
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="mt-4 rounded-xl border p-3">
+          <p className="text-sm font-bold">{editingHabit ? "Edit tracker item" : "Add custom tracker item"}</p>
+          <div className="mt-2 flex gap-2">
+            <input value={habitIcon} onChange={(e) => setHabitIcon(e.target.value.slice(0, 4))} aria-label="Icon emoji"
+              className="w-14 rounded-xl border bg-background px-2 py-2 text-center text-lg" />
+            <input value={newHabit} onChange={(e) => setNewHabit(e.target.value)} maxLength={40}
+              placeholder="Name (e.g. Quran pages, Push-ups, Study)" className="flex-1 rounded-xl border bg-background px-3 py-2 text-sm" />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {["⭐","📖","🤲","🏃","💧","🧠","✍️","🌅","🕌","💪","📿","❤️"].map((e) => (
+              <button key={e} onClick={() => setHabitIcon(e)} className={`rounded-lg border px-2 py-1 ${habitIcon === e ? "border-primary bg-accent" : ""}`}>{e}</button>
+            ))}
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <label className="text-xs text-muted-foreground">Type
+              <select value={habitType} onChange={(e) => setHabitType(e.target.value as HabitType)}
+                className="mt-1 w-full rounded-lg border bg-background px-2 py-2 text-sm">
+                <option value="check">✓ Check-off</option>
+                <option value="count">🔢 Count</option>
+                <option value="minutes">⏱ Minutes</option>
+                <option value="pages">📄 Pages</option>
+              </select>
+            </label>
+            <label className="text-xs text-muted-foreground">Daily goal
+              <input type="number" min={1} max={10000} value={habitGoalInput}
+                onChange={(e) => setHabitGoalInput(Math.max(1, Number(e.target.value) || 1))}
+                className="mt-1 w-full rounded-lg border bg-background px-2 py-2 text-sm" />
+            </label>
+            <label className="text-xs text-muted-foreground">Reminder time (optional)
+              <input type="time" value={habitReminder} onChange={(e) => setHabitReminder(e.target.value)}
+                className="mt-1 w-full rounded-lg border bg-background px-2 py-2 text-sm" />
+            </label>
+            <label className="text-xs text-muted-foreground">Color
+              <span className="mt-1 flex gap-1">
+                {["#10b981","#f59e0b","#8b5cf6","#ec4899","#3b82f6","#ef4444"].map((c) => (
+                  <button key={c} aria-label={`Color ${c}`} onClick={() => setHabitColor(c)}
+                    className={`h-8 w-8 rounded-full ${habitColor === c ? "ring-2 ring-primary ring-offset-2" : ""}`}
+                    style={{ background: c }} />
+                ))}
+              </span>
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Schedule days (none = every day)</p>
+          <div className="mt-1 flex gap-1">
+            {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d, i) => (
+              <button key={d} aria-pressed={habitDays.includes(i)}
+                onClick={() => setHabitDays(habitDays.includes(i) ? habitDays.filter((x) => x !== i) : [...habitDays, i].sort())}
+                className={`flex-1 rounded-lg border py-1.5 text-[11px] font-semibold ${habitDays.includes(i) ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                {d}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button onClick={() => {
+              const name = newHabit.trim();
+              if (!name) return;
+              const item: Habit = {
+                id: editingHabit ?? `h-${Date.now()}`, name, icon: habitIcon || "⭐",
+                type: habitType, goal: habitType === "check" ? 1 : habitGoalInput,
+                days: habitDays, reminder: habitReminder || undefined, color: habitColor,
+              };
+              save({ ...state, habits: editingHabit
+                ? state.habits.map((x) => x.id === editingHabit ? { ...x, ...item } : x)
+                : [...state.habits, item] });
+              setNewHabit(""); setEditingHabit(null); setHabitDays([]); setHabitReminder("");
+            }} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground">
+              <Plus size={16} /> {editingHabit ? "Save changes" : "Add tracker item"}
+            </button>
+            {editingHabit && (
+              <button onClick={() => { setEditingHabit(null); setNewHabit(""); }}
+                className="rounded-xl border px-3 py-2.5 text-sm">Cancel</button>
+            )}
+          </div>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {PRESETS.filter((p) => !state.habits.some((h) => h.id === p.id)).map((p) => (
             <button key={p.id} onClick={() => save({ ...state, habits: [...state.habits, p] })}
               className="rounded-full border px-2 py-1 text-xs">+ {p.icon} {p.name}</button>
+          ))}
+          {[
+            { id: "quran-pages", name: "Quran pages", icon: "📖", type: "pages" as HabitType, goal: 5 },
+            { id: "study-minutes", name: "Study minutes", icon: "🧠", type: "minutes" as HabitType, goal: 30 },
+            { id: "water", name: "Glasses of water", icon: "💧", type: "count" as HabitType, goal: 8 },
+          ].filter((p) => !state.habits.some((h) => h.id === p.id)).map((p) => (
+            <button key={p.id} onClick={() => save({ ...state, habits: [...state.habits, p] })}
+              className="rounded-full border px-2 py-1 text-xs">+ {p.icon} {p.name} ({p.goal} {p.type})</button>
           ))}
         </div>
       </section>
