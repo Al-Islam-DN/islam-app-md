@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Flame, Plus, Trash2, Users, Sparkles, Sprout, Trophy, HeartHandshake, CalendarDays, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { InviteCenter } from "@/components/InviteCenter";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -101,7 +102,12 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
   const [duas, setDuas] = useState<Array<{ id: string; display_name: string; text: string }>>([]);
   const [duaText, setDuaText] = useState("");
   const [famName, setFamName] = useState("");
-  const [joinCode, setJoinCode] = useState("");
+  const [joinCode, setJoinCode] = useState(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      return (q.get("family") || localStorage.getItem("pendingFamilyCode") || "").toUpperCase();
+    } catch { return ""; }
+  });
   const [displayName, setDisplayName] = useState(userName?.split("@")[0] ?? "");
   const loadedRemote = useRef(false);
 
@@ -479,6 +485,8 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
           ))}
         </div>
       </section>
+
+      <InviteCenter familyCode={state.family?.code} familyName={state.family?.name} streak={streak} />
 
       <section className="rounded-2xl border bg-card p-5">
         <h3 className="flex items-center gap-2 font-display text-xl"><Users size={18} /> Family circle</h3>

@@ -72,6 +72,29 @@ function Index() {
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
   const { user, tier, refresh: refreshTier } = useTier();
   const [reminders, setReminders] = useState<Partial<Record<Prayer, Reminder>>>({});
+  const [inviteMsg, setInviteMsg] = useState("");
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const family = q.get("family");
+      const invite = q.get("invite");
+      if (family) {
+        localStorage.setItem("pendingFamilyCode", family.toUpperCase());
+        setInviteMsg(`Family invite: code ${family.toUpperCase()} is ready in Tracker → Family circle. Sign in, then tap Join.`);
+        setTab("tracker");
+      } else if (invite === "masjid") {
+        setInviteMsg("Masjid invite: create your masjid free below — iqamah, announcements and TV display.");
+        setTab("masjid");
+      } else if (invite === "challenge" || invite === "family") {
+        setInviteMsg("Tracker challenge invite: check off today's prayers and start your streak — all free.");
+        setTab("tracker");
+      } else if (invite === "tester") {
+        setInviteMsg("Play tester invite: reply to the person who sent this with your Play Store Gmail to join closed testing.");
+      } else if (invite) {
+        setInviteMsg("Welcome to ImanFitness — prayer times, Athan, Quran, masjids and tracker, all free.");
+      }
+    } catch { /* ignore */ }
+  }, []);
   useEffect(() => { setLocalMasjid(getLocalMasjid()); }, []);
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -264,6 +287,12 @@ function Index() {
         </div>
       </header>
 
+      {inviteMsg && (
+        <div className="mb-5 flex items-start gap-2 rounded-2xl border border-primary/50 bg-secondary p-4 text-sm">
+          <span className="flex-1">💌 {inviteMsg}</span>
+          <button aria-label="Dismiss invite" onClick={() => setInviteMsg("")} className="text-muted-foreground"><X size={16} /></button>
+        </div>
+      )}
       <PushCenter userId={user?.id} days={prayerMonth} preferences={{ offsets, prayerOn, reminders }} visible={tab === "settings"} />
 
       {tab === "prayer" && (
