@@ -34,5 +34,10 @@ export async function registerAppServiceWorker() {
   }
 
   const { registerSW } = await import("virtual:pwa-register");
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      if (window.confirm("A new ImanFitness update is ready. Reload now?")) window.location.reload();
+    },
+  });
 }

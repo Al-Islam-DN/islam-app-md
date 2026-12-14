@@ -24,6 +24,7 @@ import { ContactCard } from "@/components/ContactCard";
 import { VideosTab } from "@/components/VideosTab";
 import { MasjidalFeatures } from "@/components/MasjidalFeatures";
 import { TrackerTab } from "@/components/TrackerTab";
+import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -297,6 +298,7 @@ function Index() {
       )}
       <PushCenter userId={user?.id} days={prayerMonth} preferences={{ offsets, prayerOn, reminders }} visible={tab === "settings"} />
 
+      <InstallBanner />
       {tab === "prayer" && (
         <div className="flex flex-col gap-5">
           <button onClick={() => setTab("masjid")} className="rounded-2xl border border-primary/50 bg-secondary p-4 text-left">
@@ -371,6 +373,7 @@ function Index() {
 
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
+          <InstallAppCard />
           <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
           <div data-tour="notifications"><BackgroundCenter onEnable={enable} /></div>
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay tour 🧭</Button>
