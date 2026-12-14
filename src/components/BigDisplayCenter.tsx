@@ -126,8 +126,25 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
       {announcements.length > 0 ? (
         <p className="max-w-3xl text-xl text-muted-foreground">📢 {announcements[slide % announcements.length].title.replace(/^!\s*/, "")} · {announcements[slide % announcements.length].when}</p>
       ) : (
-        <p className="max-w-3xl text-lg text-muted-foreground">{masjid ? "No announcements yet." : "Star a favorite masjid in the Masjid tab to show its iqamah and announcements here."}</p>
+        <p className="max-w-3xl text-lg text-muted-foreground">{masjid ? "No Announcements" : "No Local Masjid"}</p>
       )}
+      <aside aria-label="Local masjid announcements" className="w-full max-w-3xl rounded-3xl border bg-card/90 p-5">
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Local Masjid Announcements</p>
+        {!masjid ? (
+          <p className="mt-2 text-2xl font-bold">No Local Masjid</p>
+        ) : announcements.length === 0 ? (
+          <p className="mt-2 text-2xl font-bold">No Announcements</p>
+        ) : (
+          <ul className="mt-3 space-y-2 text-left">
+            {announcements.map((a, i) => (
+              <li key={i} className="rounded-2xl border p-3">
+                <p className="font-semibold">📢 {a.title.replace(/^!\s*/, "")}</p>
+                <p className="text-sm text-muted-foreground">{a.when}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
       <p className="text-xs text-muted-foreground">
         {updatedAt ? `Live · updated ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · employee timing changes appear automatically` : "Loading live masjid times…"}
       </p>
