@@ -2,7 +2,7 @@ import { HeartHandshake, Mail, ShieldAlert } from "lucide-react";
 
 const subject = encodeURIComponent("Donate to ImanFitness / ImanPads for masjids");
 const body = encodeURIComponent(
-  "Assalamu alaikum,\n\nI would like to donate to help make ImanPads for masjids. Please reply with a secure donation link.\n\nAmount I am thinking of (optional): \nName (optional): \n\nJazakumullah khairan."
+  "Assalamu alaikum,\n\nI would like to donate to help make ImanPads for masjids. Please reply with a secure Square or Stripe payment link.\n\nAmount I am thinking of (optional): \nName (optional): \n\nJazakumullah khairan."
 );
 
 export function DonateCard() {
@@ -16,7 +16,7 @@ export function DonateCard() {
       </p>
       <p className="mt-2 text-sm leading-relaxed">
         For safety, there is <strong>no payment link inside the app</strong>. Email{" "}
-        <strong>dawude627@gmail.com</strong> and we will reply with a secure donation link.
+        <strong>dawude627@gmail.com</strong> and we will reply with a secure Square or Stripe payment link.
       </p>
       <a
         href={`mailto:dawude627@gmail.com?subject=${subject}&body=${body}`}
