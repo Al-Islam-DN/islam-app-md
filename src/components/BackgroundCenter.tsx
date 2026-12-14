@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { showAppNotification } from "@/lib/notifications";
+import { NotificationDisclaimer } from "./NotificationDisclaimer";
 
 type Perm = "granted" | "denied" | "default" | "unsupported";
 const perm = (): Perm => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
@@ -39,6 +40,7 @@ export function BackgroundCenter({ onEnable }: { onEnable: () => Promise<void> }
   return (
     <section className="rounded-2xl border bg-card p-5">
       <h2 className="font-semibold">Background & Notifications</h2>
+      <NotificationDisclaimer />
       <ul className="mt-3 flex flex-col gap-3">
         <Row label={p === "denied" ? "Notifications blocked" : "System notifications"} on={p === "granted"} action={askNotif} btn="Allow" />
         <Row label="Keep app data safe" on={!!stored} action={askStorage} btn="Allow" />
@@ -52,7 +54,9 @@ export function BackgroundCenter({ onEnable }: { onEnable: () => Promise<void> }
         <ol className="mt-2 list-decimal pl-4 space-y-1">
           <li>Open phone Settings → Apps → ImanFitness.</li>
           <li>Tap Battery and choose “Unrestricted”.</li>
-          <li>Allow notifications and keep ImanFitness open in recent apps.</li>
+          <li>Allow notifications and keep ImanFitness open in Recent apps — do not swipe it away.</li>
+          <li>Samsung: remove ImanFitness from Sleeping apps and add it to Never sleeping apps.</li>
+          <li>OnePlus: allow Auto-launch and background activity for ImanFitness.</li>
         </ol>
       </details>
     </section>

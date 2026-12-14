@@ -8,6 +8,7 @@ import { registerPushDevice, syncPrayerPush, testPush } from '@/lib/push.functio
 import { buildPrayerPush, type PushPreferences } from '@/lib/push-schedule';
 import { supabase } from '@/integrations/supabase/client';
 import type { DayData } from '@/lib/athan';
+import { NotificationDisclaimer } from './NotificationDisclaimer';
 const messages = {
   'not-configured': 'Firebase browser settings are missing. Update the Firebase connection and select Include web push.',
   'unsupported': 'This browser does not support push notifications. On iPhone, use the installed home-screen app.',
@@ -71,6 +72,7 @@ export function PushCenter({ userId, days, preferences, visible }: { userId: str
   if (!visible) return null;
   return <section className="rounded-2xl border bg-card p-5">
     <h2 className="font-semibold">Background Push Notifications</h2>
+    <NotificationDisclaimer />
     {!userId ? <Button asChild className="mt-3 w-full"><Link to="/auth">Sign in to turn on notifications</Link></Button> : <>
       <Button disabled={busy} onClick={() => void enable()} className="mt-3 w-full gap-2"><Bell size={16} />{busy ? 'Connecting…' : deviceId ? 'Refresh Notifications' : 'Turn on Notifications'}</Button>
       {deviceId && <div className="mt-3 flex flex-wrap gap-2">
