@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 type Reminder = { mins: number; msg: string };
-import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark, PlayCircle } from "lucide-react";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark, PlayCircle, ListChecks } from "lucide-react";
 import {
   MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
   type Alarm, type AthanLength, type DayData, type MuazzinId, type Prayer,
@@ -23,6 +23,7 @@ import { PushCenter } from "@/components/PushCenter";
 import { ContactCard } from "@/components/ContactCard";
 import { VideosTab } from "@/components/VideosTab";
 import { MasjidalFeatures } from "@/components/MasjidalFeatures";
+import { TrackerTab, TrackerHomeCard } from "@/components/TrackerTab";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -44,7 +45,7 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "quran" | "masjid" | "videos" | "alarms" | "more" | "settings";
+type Tab = "prayer" | "tracker" | "quran" | "masjid" | "videos" | "alarms" | "more" | "settings";
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
@@ -252,7 +253,7 @@ function Index() {
         <img src={logoAsset.url} alt="ImanFitness logo" className="h-16 w-16 rounded-2xl object-cover shadow-md shadow-primary/20" />
         <p className="font-display text-4xl text-primary">ImanFitness (إيمان)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {{ prayer: "Prayer Times", quran: "Quran Player", masjid: "Masjid Connect", videos: "Videos", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
+          {{ prayer: "Prayer Times", tracker: "Iman Tracker", quran: "Quran Player", masjid: "Masjid Connect", videos: "Videos", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {user && <span className="text-sm font-semibold">{user.user_metadata?.full_name || user.email}</span>}
@@ -331,6 +332,7 @@ function Index() {
             </button>
             <p className="mt-3 text-xs text-muted-foreground">Tap to count</p>
           </section>
+          <TrackerHomeCard onOpen={() => setTab("tracker")} />
           <MasjidalFeatures prayerMonth={prayerMonth} localMasjid={localMasjid} onTravelMode={handleTravelMode} />
         </div>
       )}
@@ -447,6 +449,7 @@ function Index() {
         </div>
       )}
 
+      {tab === "tracker" && <TrackerTab userId={user?.id} userName={user?.user_metadata?.full_name || user?.email} />}
       {tab === "videos" && <VideosTab />}
       {tab === "more" && <MoreTab onDisplay={() => setDisplay(true)} />}
       {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd />}
@@ -515,7 +518,7 @@ function Index() {
         {user && <p className="mt-1 truncate text-sm font-semibold">{user.user_metadata?.full_name || user.email}</p>}
         <div className="mt-2"><MasjidBadge userId={user?.id} /></div>
         <div className="mt-6 flex flex-col gap-1">
-          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+          {([["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
               <Icon size={20} />{label}
@@ -525,8 +528,8 @@ function Index() {
         <p className="mt-auto text-xs text-muted-foreground">Everything free · Quran powered by Al-Quran Al Ghani</p>
       </nav>
       <nav aria-label="Phone" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-7">
-          {([["prayer", "Prayer", Clock], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+        <div className="mx-auto grid max-w-md grid-cols-8">
+          {([["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
               <Icon size={22} />{label}
