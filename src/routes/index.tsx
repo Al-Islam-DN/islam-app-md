@@ -23,7 +23,7 @@ import { PushCenter } from "@/components/PushCenter";
 import { ContactCard } from "@/components/ContactCard";
 import { VideosTab } from "@/components/VideosTab";
 import { MasjidalFeatures } from "@/components/MasjidalFeatures";
-import { TrackerTab, TrackerHomeCard } from "@/components/TrackerTab";
+import { TrackerTab } from "@/components/TrackerTab";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,6 +46,8 @@ const fmt = (ms: number) => {
 };
 
 type Tab = "prayer" | "tracker" | "quran" | "masjid" | "videos" | "alarms" | "more" | "settings";
+const NAV = [["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const;
+
 
 function Index() {
   const [tab, setTab] = useState<Tab>("prayer");
@@ -361,7 +363,6 @@ function Index() {
             </button>
             <p className="mt-3 text-xs text-muted-foreground">Tap to count</p>
           </section>
-          <TrackerHomeCard onOpen={() => setTab("tracker")} />
           <MasjidalFeatures prayerMonth={prayerMonth} localMasjid={localMasjid} onTravelMode={handleTravelMode} />
         </div>
       )}
@@ -547,7 +548,7 @@ function Index() {
         {user && <p className="mt-1 truncate text-sm font-semibold">{user.user_metadata?.full_name || user.email}</p>}
         <div className="mt-2"><MasjidBadge userId={user?.id} /></div>
         <div className="mt-6 flex flex-col gap-1">
-          {([["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+          {NAV.map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
               <Icon size={20} />{label}
@@ -558,7 +559,7 @@ function Index() {
       </nav>
       <nav aria-label="Phone" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-md grid-cols-8">
-          {([["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+          {NAV.map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
               <Icon size={22} />{label}

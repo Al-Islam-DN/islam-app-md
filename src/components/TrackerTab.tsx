@@ -107,6 +107,7 @@ export function TrackerHomeCard({ onOpen }: { onOpen: () => void }) {
 export function TrackerTab({ userId, userName }: { userId?: string; userName?: string }) {
   const [state, setState] = useState<TrackerState>(() => loadState());
   const [view, setView] = useState<"today" | "week" | "month">("today");
+  const [page, setPage] = useState<"overview" | "prayer" | "habits" | "dhikr" | "family" | "oasis" | "invites">("overview");
   const [newHabit, setNewHabit] = useState("");
   const [habitIcon, setHabitIcon] = useState("⭐");
   const [habitType, setHabitType] = useState<HabitType>("check");
@@ -357,6 +358,15 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
         {!userId && <p className="mt-1 text-xs text-muted-foreground">Saved on this device. Sign in to sync + use family circle.</p>}
       </section>
 
+      <nav aria-label="Tracker pages" className="flex gap-1 overflow-x-auto pb-1">
+        {([["overview", "🏠 Overview"], ["prayer", "🕌 Prayer"], ["habits", "🌱 Habits/Custom"], ["dhikr", "📿 Dhikr"], ["family", "👨‍👩‍👧 Family"], ["oasis", "🌴 Oasis/Analysis"], ["invites", "💌 Invites"]] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setPage(id)} aria-pressed={page === id}
+            className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold ${page === id ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {(page === "overview") && (<>
       <div className="grid grid-cols-3 gap-2 rounded-xl border p-1">
         {(["today", "week", "month"] as const).map((v) => (
           <button key={v} onClick={() => setView(v)}
@@ -380,6 +390,8 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
         </section>
       )}
 
+      </>)}
+      {(page === "prayer") && (<>
       <section className="rounded-2xl border bg-card p-5">
         <h3 className="font-display text-xl">🕌 Prayers today {isFriday ? "· Jumu'ah Friday" : ""}</h3>
         <ul className="mt-3 flex flex-col gap-2">
@@ -405,6 +417,22 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
         </ul>
       </section>
 
+      <section className="rounded-2xl border bg-card p-5">
+        <h3 className="font-display text-xl">🤲 Adhkar after prayer</h3>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {ADHKAR.map((a) => (
+            <li key={a}>
+              <button onClick={() => updateDay((r) => ({ ...r, adhkar: { ...r.adhkar, [a]: !r.adhkar[a] } }))}
+                aria-pressed={!!today.adhkar[a]}
+                className={`w-full rounded-xl border p-3 text-left text-sm ${today.adhkar[a] ? "border-primary bg-accent text-primary" : ""}`}>
+                {today.adhkar[a] ? "✓ " : ""}{a}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      </>)}
+      {(page === "habits") && (<>
       <section className="rounded-2xl border bg-card p-5">
         <h3 className="font-display text-xl">🌱 Custom things to track</h3>
         <p className="mt-1 text-xs text-muted-foreground">Track anything: check-off, count, minutes or pages — your goal, days, reminder and color. All free.</p>
@@ -563,6 +591,8 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
         </div>
       </section>
 
+      </>)}
+      {(page === "dhikr") && (<>
       <section className="rounded-2xl border bg-card p-5 text-center">
         <h3 className="font-display text-xl">📿 Dhikr</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -588,21 +618,9 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
         </label>
       </section>
 
-      <section className="rounded-2xl border bg-card p-5">
-        <h3 className="font-display text-xl">🤲 Adhkar after prayer</h3>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {ADHKAR.map((a) => (
-            <li key={a}>
-              <button onClick={() => updateDay((r) => ({ ...r, adhkar: { ...r.adhkar, [a]: !r.adhkar[a] } }))}
-                aria-pressed={!!today.adhkar[a]}
-                className={`w-full rounded-xl border p-3 text-left text-sm ${today.adhkar[a] ? "border-primary bg-accent text-primary" : ""}`}>
-                {today.adhkar[a] ? "✓ " : ""}{a}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
 
+      </>)}
+      {(page === "oasis") && (<>
       <section className="rounded-2xl border bg-card p-5">
         <h3 className="flex items-center gap-2 font-display text-xl"><BarChart3 size={18} /> Analysis (last 30 days)</h3>
         {strongest && <p className="mt-2 text-sm">💪 Strongest: <b>{strongest.name}</b> {strongest.pct}% · 🌱 Grow next: <b>{weakest?.name}</b> {weakest?.pct}%</p>}
@@ -646,7 +664,10 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
         </div>
       </section>
 
-      <InviteCenter familyCode={state.family?.code} familyName={state.family?.name} streak={streak} />
+      </>)}
+      {(page === "invites") && (
+      <InviteCenter familyCode={state.family?.code} familyName={state.family?.name} streak={streak} />)}
+      {(page === "family") && (<>
 
       <section className="rounded-2xl border bg-card p-5">
         <h3 className="flex items-center gap-2 font-display text-xl"><Users size={18} /> Family circle</h3>
@@ -708,6 +729,7 @@ export function TrackerTab({ userId, userName }: { userId?: string; userName?: s
           <Sparkles size={12} /> Monthly points: prayer 10 · habit 5 · every 10 dhikr 1. All free forever.
         </p>
       </section>
+      </>)}
     </div>
   );
 }
