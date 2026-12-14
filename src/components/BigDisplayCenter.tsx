@@ -4,17 +4,41 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Masjid } from "@/components/MasjidTab";
 
 const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
+export const IMANPAD_BACKGROUNDS = [
+  { id: "emerald-masjid", label: "Emerald Masjid", style: { background: "radial-gradient(circle at 50% 0%, #0b6b4f 0%, #073f31 45%, #021f18 100%)", color: "#fff8e1" } },
+  { id: "black-gold", label: "Black & Gold", style: { background: "radial-gradient(circle at 50% 0%, #3a2f12 0%, #111111 55%, #000000 100%)", color: "#ffe9a8" } },
+  { id: "white-marble", label: "White Marble", style: { background: "linear-gradient(135deg,#ffffff 0%,#eef3f0 45%,#d9e6de 100%)", color: "#073f31" } },
+  { id: "night-sky", label: "Night Sky", style: { background: "radial-gradient(circle at 80% 10%, #334155 0%, #0f172a 50%, #020617 100%)", color: "#e0f2fe" } },
+  { id: "desert-dawn", label: "Desert Dawn", style: { background: "linear-gradient(180deg,#7c2d12 0%,#b45309 55%,#451a03 100%)", color: "#fff7ed" } },
+  { id: "madinah-green", label: "Madinah Green", style: { background: "linear-gradient(160deg,#14532d 0%,#166534 50%,#052e16 100%)", color: "#ecfdf5" } },
+] as const;
+type BgId = typeof IMANPAD_BACKGROUNDS[number]["id"];
+function savedBg(): BgId { try { const v = localStorage.getItem("imanpadBackground"); if (IMANPAD_BACKGROUNDS.some(b=>b.id===v)) return v as BgId; } catch {} return "emerald-masjid"; }
+const DAILY = [
+ {kind:"Quran", text:"Indeed, prayer has been decreed upon the believers at specified times.", source:"Quran 4:103"},
+ {kind:"Quran", text:"So remember Me; I will remember you. Be grateful to Me and do not deny Me.", source:"Quran 2:152"},
+ {kind:"Dua", text:"O Allah, help me to remember You, thank You, and worship You excellently.", source:"Daily dua"},
+];
 
 export function BigDisplayEntry({ onOpen }: { onOpen: () => void }) {
+  const [on, setOn] = useState(() => { try { return localStorage.getItem("imanpadMode") === "on"; } catch { return false; } });
+  const [bg, setBg] = useState<BgId>(savedBg);
+  const toggle = (v:boolean) => { setOn(v); try{localStorage.setItem("imanpadMode", v?"on":"off");}catch{} if(v) onOpen(); };
   return (
-    <section aria-label="Big Display Center" className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
-      <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><MonitorPlay size={22} /> Big Display Center</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        ImanPad / TV display for your masjid: Athan & iqamah times, Jumu'ah, announcements and events — employee timing changes update live.
-      </p>
-      <button onClick={onOpen} className="mt-4 w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">
-        Open Big Display
-      </button>
+    <section aria-label="ImanPad Mode" className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
+      <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><MonitorPlay size={22} /> ImanPad Mode</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Big Display Center for ImanPad / TV: Athan & iqamah, Jumu'ah, announcements, events, Quran daily and tracker — everything on one screen, employee changes live.</p>
+      <label className="mt-4 flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold">Enable ImanPad Mode
+        <input type="checkbox" checked={on} onChange={(e)=>toggle(e.target.checked)} className="h-6 w-6 accent-primary" aria-label="Enable ImanPad Mode" />
+      </label>
+      <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">ImanPad background</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {IMANPAD_BACKGROUNDS.map(b=>(
+          <button key={b.id} onClick={()=>{setBg(b.id); try{localStorage.setItem("imanpadBackground",b.id);}catch{}}} aria-pressed={bg===b.id}
+            className={`rounded-xl border p-3 text-left text-sm font-semibold ${bg===b.id?"ring-2 ring-primary":""}`} style={b.style}>{b.label}</button>
+        ))}
+      </div>
+      <button onClick={onOpen} className="mt-4 w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">Open ImanPad / Big Display</button>
     </section>
   );
 }
@@ -35,6 +59,10 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
   const [selectedId, setSelectedId] = useState<string | null>(localMasjid?.id ?? null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [slide, setSlide] = useState(0);
+  const [bg, setBg] = useState<BgId>(savedBg);
+  const bgStyle = IMANPAD_BACKGROUNDS.find(b=>b.id===bg)?.style ?? IMANPAD_BACKGROUNDS[0].style;
+  const daily = DAILY[Math.floor(Date.now()/86400000)%DAILY.length];
+  const tasbih = (()=>{try{return localStorage.getItem("tasbih")||"0"}catch{return "0"}})();
   const rootRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -89,7 +117,7 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
   };
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 overflow-auto bg-background p-6 text-center" role="dialog" aria-label="Big Display Center">
+    <div ref={rootRef} className="fixed inset-0 z-[60] flex flex-col items-center justify-start gap-5 overflow-auto p-6 text-center" style={bgStyle} role="dialog" aria-label="ImanPad Mode Big Display Center">
       {masjid?.imageUrl && <img src={masjid.imageUrl} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-20" />}
       <div className="absolute right-4 top-4 flex gap-2">
         <button aria-label="Refresh display" onClick={() => void load()} className="text-muted-foreground hover:text-primary"><RefreshCw size={24} /></button>
@@ -145,7 +173,15 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
           </ul>
         )}
       </aside>
-      <p className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap justify-center gap-2" aria-label="ImanPad background picker">
+        {IMANPAD_BACKGROUNDS.map(b=>(<button key={b.id} onClick={()=>{setBg(b.id); try{localStorage.setItem("imanpadBackground",b.id);}catch{}}} aria-pressed={bg===b.id} className={`rounded-full border px-3 py-1 text-xs font-bold ${bg===b.id?"ring-2 ring-current":"opacity-80"}`} style={b.style}>{b.label}</button>))}
+      </div>
+      <div className="grid w-full max-w-5xl gap-3 text-left sm:grid-cols-3">
+        <section className="rounded-3xl border bg-black/20 p-5"><p className="text-xs font-bold uppercase tracking-[0.25em]">📖 Quran Daily</p><p className="mt-2 text-lg">“{daily.text}”</p><p className="mt-1 text-sm opacity-80">{daily.source} · Powered by Al-Quran Al Ghani</p></section>
+        <section className="rounded-3xl border bg-black/20 p-5"><p className="text-xs font-bold uppercase tracking-[0.25em]">✅ Tracker</p><p className="mt-2 text-lg">Next: {nextName ?? "—"} in {countdown}</p><p className="mt-1 text-sm opacity-80">Tasbih count: {tasbih} · Check prayers in Tracker tab</p></section>
+        <section className="rounded-3xl border bg-black/20 p-5"><p className="text-xs font-bold uppercase tracking-[0.25em]">🕌 Masjid</p><p className="mt-2 text-lg">{masjid?.name ?? "No Local Masjid"}</p><p className="mt-1 text-sm opacity-80">{masjid?.jumuahTime ? `Jumu'ah ${masjid.jumuahTime}` : "Jumu'ah —"} · {announcements.length} announcement{announcements.length===1?"":"s"}</p></section>
+      </div>
+      <p className="text-xs opacity-80">
         {updatedAt ? `Live · updated ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · employee timing changes appear automatically` : "Loading live masjid times…"}
       </p>
       <p className="text-xs tracking-[0.25em] text-primary">IMANPAD · IMANFITNESS · MADE BY AL-ISLAM MD</p>
