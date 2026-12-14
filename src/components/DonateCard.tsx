@@ -1,8 +1,8 @@
 import { HeartHandshake, Mail, ShieldAlert } from "lucide-react";
 
-const subject = encodeURIComponent("Donate to ImanFitness / ImanPads for masjids");
+const subject = encodeURIComponent("Donate to ImanFitness / ImanPad for Masjid & Home");
 const body = encodeURIComponent(
-  "Assalamu alaikum,\n\nI would like to donate to help make ImanPads for masjids. Please reply with a secure Square or Stripe payment link.\n\nAmount I am thinking of (optional): \nName (optional): \n\nJazakumullah khairan."
+  "Assalamu alaikum,\n\nI would like to donate to help make ImanPad for Masjid & Home. Please reply with a secure Square or Stripe payment link.\n\nAmount I am thinking of (optional): \nName (optional): \n\nJazakumullah khairan."
 );
 
 export function DonateCard() {
@@ -12,7 +12,7 @@ export function DonateCard() {
         <HeartHandshake size={22} /> Donate — Help Make ImanPads for Masjids
       </h2>
       <p className="mt-2 text-sm leading-relaxed">
-        Donations help us make <strong>ImanPads</strong> — Athan display pads for masjids — and keep ImanFitness free for everyone.
+        Donations help us make <strong>ImanPads</strong> — Athan & Iqamah display pads available for Masjid & Home — and keep ImanFitness free for everyone.
       </p>
       <p className="mt-2 text-sm leading-relaxed">
         For safety, there is <strong>no payment link inside the app</strong>. Email{" "}
