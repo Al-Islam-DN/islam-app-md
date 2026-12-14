@@ -3,6 +3,7 @@ import {
   Briefcase, Check, Copy, ExternalLink, Globe, GraduationCap,
   LifeBuoy, Mail, Smartphone, Users,
 } from "lucide-react";
+import { DonateCard } from "./DonateCard";
 
 // Al-Islam MD contact directory — categorized AgentMail inboxes.
 // Email + web only. No phone numbers.
@@ -29,6 +30,8 @@ export function ContactCard() {
   };
 
   return (
+    <>
+    <DonateCard />
     <section aria-label="Contact Al-Islam MD" className="rounded-2xl border bg-card p-5">
       <h2 className="flex items-center gap-2 font-display text-2xl text-primary">
         <Mail size={22} /> Contact Al-Islam MD
@@ -100,5 +103,6 @@ export function ContactCard() {
         · Made by Al-Islam MD
       </p>
     </section>
+    </>
   );
 }
