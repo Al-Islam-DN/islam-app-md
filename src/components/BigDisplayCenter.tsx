@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Maximize, MonitorPlay, RefreshCw, X } from "lucide-react";
+import { Maximize, MonitorPlay, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Masjid } from "@/components/MasjidTab";
+import { DisplaySlides } from "@/components/DisplaySlides";
 
 const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 export const IMANPAD_BACKGROUNDS = [
@@ -27,7 +28,7 @@ export function BigDisplayEntry({ onOpen }: { onOpen: () => void }) {
   return (
     <section aria-label="ImanPad Mode" className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
       <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><MonitorPlay size={22} /> ImanPad Mode</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Big Display Center for ImanPad / TV: Athan & iqamah, Jumu'ah, announcements, events, Quran daily and tracker — everything on one screen, employee changes live.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Multiple displays for ImanPad / TV — swipe left and right: Salah Times, Masjid Image, Announcements, Donation and Salah Time Changes. Employee changes live.</p>
       <label className="mt-4 flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold">Enable ImanPad Mode
         <input type="checkbox" checked={on} onChange={(e)=>toggle(e.target.checked)} className="h-6 w-6 accent-primary" aria-label="Enable ImanPad Mode" />
       </label>
@@ -66,7 +67,7 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
   const rootRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const cols = "id,name,area,iqamah,event,status,image_url,address,jumuah_time,masjid_events(title,when_text)";
+    const cols = "id,name,area,iqamah,event,status,image_url,video_url,description,address,contact,jumuah_time,donation_url,custom_button_label,custom_button_url,masjid_events(title,when_text)";
     let res = await supabase.from("masjids").select(cols).eq("status", "approved");
     if (res.error) {
       res = await supabase.from("masjids").select("id,name,area,iqamah,event,status,masjid_events(title,when_text)").eq("status", "approved") as typeof res;
@@ -75,8 +76,12 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
     const rows = (res.data as unknown as Record<string, unknown>[]).map((r) => ({
       id: String(r.id), name: String(r.name), area: String(r.area ?? ""), approved: true,
       iqamah: (r.iqamah ?? {}) as Record<string, string>,
-      imageUrl: (r.image_url as string) ?? null, address: (r.address as string) ?? null,
-      jumuahTime: (r.jumuah_time as string) ?? null, status: (r.status as string) ?? null,
+      imageUrl: (r.image_url as string) ?? null, videoUrl: (r.video_url as string) ?? null,
+      description: (r.description as string) ?? null, address: (r.address as string) ?? null,
+      contact: (r.contact as string) ?? null,
+      jumuahTime: (r.jumuah_time as string) ?? null, donationUrl: (r.donation_url as string) ?? null,
+      customButtonLabel: (r.custom_button_label as string) ?? null, customButtonUrl: (r.custom_button_url as string) ?? null,
+      status: (r.status as string) ?? null,
       events: [...(r.event ? [{ title: String(r.event), when: "See notice board" }] : []),
         ...(((r.masjid_events as { title: string; when_text: string }[]) ?? []).map((e) => ({ title: e.title, when: e.when_text })))],
     })) as Masjid[];
@@ -109,6 +114,13 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
     return () => clearInterval(t);
   }, [announcements.length]);
 
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } };
+    nav.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {});
+    return () => { void lock?.release().catch(() => {}); };
+  }, []);
+
   const fullscreen = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -117,12 +129,13 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
   };
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[60] flex flex-col items-center justify-start gap-5 overflow-auto p-6 text-center" style={bgStyle} role="dialog" aria-label="ImanPad Mode Big Display Center">
-      {masjid?.imageUrl && <img src={masjid.imageUrl} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-20" />}
-      <div className="absolute right-4 top-4 flex gap-2">
+    <div ref={rootRef} className="fixed inset-0 z-[60] overflow-hidden" style={bgStyle} role="dialog" aria-label="ImanPad Mode Big Display Center">
+      {masjid?.imageUrl && <img src={masjid.imageUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />}
+      <DisplaySlides masjid={masjid ?? null} athanTimes={times} onClose={onClose} main={(
+      <div className="relative flex w-full flex-col items-center justify-start gap-5 text-center">
+      <div className="absolute right-10 top-0 flex gap-2">
         <button aria-label="Refresh display" onClick={() => void load()} className="text-muted-foreground hover:text-primary"><RefreshCw size={24} /></button>
         <button aria-label="Fullscreen" onClick={() => void fullscreen()} className="text-muted-foreground hover:text-primary"><Maximize size={26} /></button>
-        <button aria-label="Close Big Display" onClick={onClose} className="text-muted-foreground hover:text-primary"><X size={30} /></button>
       </div>
       <p className="text-xs font-bold uppercase tracking-[0.35em] text-primary">ImanPad · Big Display Center</p>
       <h3 className="font-display text-5xl text-primary sm:text-7xl">{masjid?.name ?? "ImanFitness"}</h3>
@@ -185,6 +198,8 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
         {updatedAt ? `Live · updated ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · employee timing changes appear automatically` : "Loading live masjid times…"}
       </p>
       <p className="text-xs tracking-[0.25em] text-primary">IMANPAD · IMANFITNESS · MADE BY AL-ISLAM MD</p>
+      </div>
+      )} />
     </div>
   );
 }

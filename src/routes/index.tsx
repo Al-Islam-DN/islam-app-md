@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 type Reminder = { mins: number; msg: string };
-import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark, PlayCircle, ListChecks } from "lucide-react";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark, PlayCircle, ListChecks, Tablet } from "lucide-react";
 import {
   MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
   type Alarm, type AthanLength, type DayData, type MuazzinId, type Prayer,
@@ -27,6 +27,7 @@ import { TrackerTab } from "@/components/TrackerTab";
 import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
 import { BigDisplayCenter, BigDisplayEntry } from "@/components/BigDisplayCenter";
 import { ImanPadLink } from "@/components/ImanPadLink";
+import { DonateCard } from "@/components/DonateCard";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -48,8 +49,8 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "tracker" | "quran" | "masjid" | "videos" | "alarms" | "more" | "settings";
-const NAV = [["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const;
+type Tab = "prayer" | "tracker" | "quran" | "masjid" | "imanpad" | "videos" | "alarms" | "more" | "settings";
+const NAV = [["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["imanpad", "ImanPad", Tablet], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const;
 
 
 function Index() {
@@ -74,6 +75,9 @@ function Index() {
   const [volume, setVolume] = useState(1);
   const [beepsOn, setBeepsOn] = useState(true);
   const [display, setDisplay] = useState(false);
+  useEffect(() => {
+    try { if (localStorage.getItem("officialImanPad") === "on") setDisplay(true); } catch { /* ignore */ }
+  }, []);
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
   const { user, tier, refresh: refreshTier } = useTier();
   const [reminders, setReminders] = useState<Partial<Record<Prayer, Reminder>>>({});
@@ -281,7 +285,7 @@ function Index() {
         <img src={logoAsset.url} alt="ImanFitness logo" className="h-16 w-16 rounded-2xl object-cover shadow-md shadow-primary/20" />
         <p className="font-display text-4xl text-primary">ImanFitness (إيمان)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {{ prayer: "Prayer Times", tracker: "Iman Tracker", quran: "Quran Player", masjid: "Masjid Connect", videos: "Videos", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
+          {{ prayer: "Prayer Times", tracker: "Iman Tracker", quran: "Quran Player", masjid: "Masjid Connect", imanpad: "ImanPad · Pair · Official Mode · Buy", videos: "Videos", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {user && <span className="text-sm font-semibold">{user.user_metadata?.full_name || user.email}</span>}
@@ -376,8 +380,6 @@ function Index() {
       {tab === "settings" && (
         <div className="flex flex-col gap-5">
           <InstallAppCard />
-          <BigDisplayEntry onOpen={() => setDisplay(true)} />
-          <ImanPadLink />
           <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
           <div data-tour="notifications"><BackgroundCenter onEnable={enable} /></div>
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay tour 🧭</Button>
@@ -488,8 +490,15 @@ function Index() {
 
       {tab === "tracker" && <TrackerTab userId={user?.id} userName={user?.user_metadata?.full_name || user?.email} />}
       {tab === "videos" && <VideosTab />}
-      {tab === "more" && (<div className="flex flex-col gap-5"><BigDisplayEntry onOpen={() => setDisplay(true)} /><ImanPadLink /><MoreTab onDisplay={() => setDisplay(true)} /></div>)}
+      {tab === "more" && (<div className="flex flex-col gap-5"><MoreTab onDisplay={() => setDisplay(true)} /></div>)}
       {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd />}
+      {tab === "imanpad" && (
+        <div className="flex flex-col gap-5">
+          <BigDisplayEntry onOpen={() => setDisplay(true)} />
+          <ImanPadLink onOpenDisplay={() => setDisplay(true)} />
+          <DonateCard />
+        </div>
+      )}
 
 
       {tab === "alarms" && (
@@ -565,7 +574,7 @@ function Index() {
         <p className="mt-auto text-xs text-muted-foreground">Everything free · Quran powered by Al-Quran Al Ghani</p>
       </nav>
       <nav aria-label="Phone" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-8">
+        <div className="mx-auto grid max-w-md grid-cols-9">
           {NAV.map(([id, label, Icon]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`flex flex-col items-center gap-1 py-3 text-xs ${tab === id ? "text-primary" : "text-muted-foreground"}`}>

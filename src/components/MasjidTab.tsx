@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone, Star, Navigation, HeartHandshake, Share2 } from "lucide-react";
 import { DemoMasjid } from "@/components/DemoMasjid";
+import { DisplaySlides } from "@/components/DisplaySlides";
 
 export type Masjid = {
   id: string;
@@ -593,9 +594,10 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
       )}
 
       {displayMode && (
-        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-6 text-center" role="dialog" aria-label={`${displayMode.name} display`}>
-          <button aria-label="Close display mode" onClick={() => setDisplayMode(null)} className="absolute right-4 top-4 text-muted-foreground hover:text-primary"><X size={30} /></button>
-          {displayMode.imageUrl && <img src={displayMode.imageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-20" />}
+        <div className="fixed inset-0 z-[60] overflow-hidden bg-background" role="dialog" aria-label={`${displayMode.name} display`}>
+          {displayMode.imageUrl && <img src={displayMode.imageUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />}
+          <DisplaySlides masjid={displayMode} onClose={() => setDisplayMode(null)} main={(
+          <div className="relative flex w-full flex-col items-center justify-center gap-6 text-center">
           <p className="text-6xl">🕌</p>
           <h3 className="font-display text-5xl text-primary sm:text-7xl">{displayMode.name}</h3>
           <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">{displayMode.address || displayMode.area} · Iqamah</p>
@@ -609,6 +611,8 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
           </div>
           {displayMode.events[0] && <p className="max-w-2xl text-lg text-muted-foreground">📢 {displayMode.events[0].title} · {displayMode.events[0].when}</p>}
           <p className="text-xs tracking-[0.25em] text-primary">IMANFITNESS · MADE BY AL-ISLAM MD</p>
+          </div>
+          )} />
         </div>
       )}
     </div>
