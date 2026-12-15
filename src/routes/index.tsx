@@ -26,6 +26,7 @@ import { MasjidalFeatures } from "@/components/MasjidalFeatures";
 import { TrackerTab } from "@/components/TrackerTab";
 import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
 import { BigDisplayCenter, BigDisplayEntry } from "@/components/BigDisplayCenter";
+import { ImanPadLink } from "@/components/ImanPadLink";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -376,6 +377,7 @@ function Index() {
         <div className="flex flex-col gap-5">
           <InstallAppCard />
           <BigDisplayEntry onOpen={() => setDisplay(true)} />
+          <ImanPadLink />
           <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
           <div data-tour="notifications"><BackgroundCenter onEnable={enable} /></div>
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay tour 🧭</Button>
@@ -486,7 +488,7 @@ function Index() {
 
       {tab === "tracker" && <TrackerTab userId={user?.id} userName={user?.user_metadata?.full_name || user?.email} />}
       {tab === "videos" && <VideosTab />}
-      {tab === "more" && (<div className="flex flex-col gap-5"><BigDisplayEntry onOpen={() => setDisplay(true)} /><MoreTab onDisplay={() => setDisplay(true)} /></div>)}
+      {tab === "more" && (<div className="flex flex-col gap-5"><BigDisplayEntry onOpen={() => setDisplay(true)} /><ImanPadLink /><MoreTab onDisplay={() => setDisplay(true)} /></div>)}
       {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd />}
 
 
