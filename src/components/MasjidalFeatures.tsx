@@ -3,6 +3,8 @@ import { CalendarDays, Compass, Plane, BellRing, BookOpen, Table2 } from "lucide
 import { PRAYERS, type DayData, type Prayer } from "@/lib/athan";
 import type { Masjid } from "@/components/MasjidTab";
 import { showAppNotification } from "@/lib/notifications";
+import { Locked } from "@/components/PremiumCard";
+import { hasPro, type Tier } from "@/lib/plans";
 
 const DAILY = [
   { kind: "Quran verse", text: "So remember Me; I will remember you. Be grateful to Me and do not deny Me.", source: "Quran 2:152" },
@@ -30,11 +32,14 @@ function qiblaBearing(lat: number, lng: number): number {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
-export function MasjidalFeatures({ prayerMonth, localMasjid, onTravelMode }: {
+export function MasjidalFeatures({ prayerMonth, localMasjid, onTravelMode, tier = "free", onUpgrade }: {
   prayerMonth: DayData[];
   localMasjid: Masjid | null;
   onTravelMode?: (on: boolean) => void;
+  tier?: Tier;
+  onUpgrade?: () => void;
 }) {
+  const pro = hasPro(tier); // Monthly timetable is Masjid Pro.
   const [showTable, setShowTable] = useState(false);
   const [showHijri, setShowHijri] = useState(false);
   const [travel, setTravel] = useState(false);
@@ -167,12 +172,13 @@ export function MasjidalFeatures({ prayerMonth, localMasjid, onTravelMode }: {
       </section>
 
       <section className="rounded-2xl border bg-card p-5">
-        <h3 className="flex items-center gap-2 font-display text-xl"><Table2 size={18} className="text-primary" /> Monthly Prayer Timetable</h3>
-        <button onClick={() => setShowTable((v) => !v)} disabled={prayerMonth.length === 0}
+        <h3 className="flex items-center gap-2 font-display text-xl"><Table2 size={18} className="text-primary" /> Monthly Prayer Timetable{pro ? "" : " — 🔒 Masjid Pro"}</h3>
+        {!pro && <div className="mt-3"><Locked need="Masjid Pro" feature="Monthly prayer timetable" onUpgrade={onUpgrade} /></div>}
+        <button onClick={() => (pro ? setShowTable((v) => !v) : onUpgrade?.())} disabled={prayerMonth.length === 0}
           className="mt-2 rounded-xl border px-3 py-2 text-sm font-semibold text-primary hover:bg-accent disabled:opacity-50">
           {showTable ? "Hide" : "Show"} this month's timetable
         </button>
-        {showTable && (
+        {pro && showTable && (
           <div className="mt-3 max-h-80 overflow-auto">
             <table className="w-full text-left text-xs tabular-nums">
               <thead><tr className="text-muted-foreground"><th className="py-1 pr-2">Day</th>{PRAYERS.map((p) => <th key={p} className="py-1 pr-2">{p}</th>)}<th className="py-1">Hijri</th></tr></thead>

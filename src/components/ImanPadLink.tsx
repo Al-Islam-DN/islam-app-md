@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Battery, Clock3, HeartHandshake, Home, Landmark, Link2, Mail, ShieldAlert, Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Locked } from "@/components/PremiumCard";
+import { hasPlus, type Tier } from "@/lib/plans";
 
 const ORDER_EMAIL = "dawude627@gmail.com";
 
@@ -27,7 +29,8 @@ function loadPaired(): PairedPad | null {
  * ImanPad tab: pair a pad, "I Am An ImanPad" official mode for the pad itself,
  * and buying ImanFitness Pads / ImanClock by email (no public payment link).
  */
-export function ImanPadLink({ onOpenDisplay }: { onOpenDisplay?: () => void }) {
+export function ImanPadLink({ onOpenDisplay, tier = "free", onUpgrade }: { onOpenDisplay?: () => void; tier?: Tier; onUpgrade?: () => void }) {
+  const plus = hasPlus(tier); // ImanPad kiosk mode is Masjid Plus.
   const [pairCode, setPairCode] = useState<string>(() => {
     try { return localStorage.getItem("imanPadPairCode") ?? ""; } catch { return ""; }
   });
@@ -84,6 +87,7 @@ export function ImanPadLink({ onOpenDisplay }: { onOpenDisplay?: () => void }) {
   };
 
   const toggleOfficial = (v: boolean) => {
+    if (v && !plus) { onUpgrade?.(); return; }
     setOfficial(v);
     try {
       localStorage.setItem("officialImanPad", v ? "on" : "off");
@@ -186,7 +190,7 @@ export function ImanPadLink({ onOpenDisplay }: { onOpenDisplay?: () => void }) {
           </div>
           <div className="rounded-xl border p-4">
             <h3 className="font-semibold">Pad status</h3>
-            <p className="mt-2 text-lg font-bold">{official ? "🟢 Official ImanPad mode ON" : paired ? `Paired: ${paired.name}` : "No pad paired yet"}</p>
+            <p className="mt-2 text-lg font-bold">{official && plus ? "🟢 Official ImanPad mode ON" : paired ? `Paired: ${paired.name}` : "No pad paired yet"}</p>
             <p className="mt-1 text-xs text-muted-foreground">Cloud battery & tracking for a pad in another place is coming soon — no live location data yet.</p>
           </div>
         </div>
@@ -202,17 +206,19 @@ export function ImanPadLink({ onOpenDisplay }: { onOpenDisplay?: () => void }) {
           Announcements, Donation, Salah Changes), keeps the screen awake while displaying,
           and opens the display automatically when ImanFitness starts. It stays on until you press Close.
         </p>
+        {!plus && <div className="mt-4"><Locked need="Masjid Plus" feature="ImanPad kiosk mode (Official Mode)" onUpgrade={onUpgrade} /></div>}
         <label className="mt-4 flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold">
-          I Am An ImanPad (Official Mode)
+          I Am An ImanPad (Official Mode){plus ? "" : " — 🔒 Masjid Plus"}
           <input
             type="checkbox"
-            checked={official}
+            disabled={!plus && !official}
+            checked={official && plus}
             onChange={(e) => toggleOfficial(e.target.checked)}
             className="h-6 w-6 accent-primary"
             aria-label="I Am An ImanPad official mode"
           />
         </label>
-        {official && (
+        {official && plus && (
           <p className="mt-3 rounded-xl border border-primary/40 bg-accent px-4 py-3 text-sm font-bold text-primary" role="status">
             🟢 Official ImanPad — this device is set as an ImanPad for Masjid & Home.
           </p>

@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone, Star, Navigation, HeartHandshake, Share2 } from "lucide-react";
 import { DemoMasjid } from "@/components/DemoMasjid";
 import { DisplaySlides } from "@/components/DisplaySlides";
+import { Locked } from "@/components/PremiumCard";
+import { hasPlus, hasPro, type Tier } from "@/lib/plans";
 
 export type Masjid = {
   id: string;
@@ -57,7 +59,11 @@ export function getLocalMasjid(): Masjid | null {
   return mine.find((m) => m.id === id) ?? null;
 }
 
-export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean }) {
+export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean; tier?: Tier; onUpgrade?: () => void }) {
+  const pro = hasPro(tier);
+  const plus = hasPlus(tier);
+  // Full TV signage / multi-screen announcements are Masjid Pro.
+  const openDisplay = (m: Masjid) => { if (pro) setDisplayMode(m); else onUpgrade?.(); };
   const [query, setQuery] = useState("");
   const [mine, setMine] = useState<Masjid[]>([]);
   const [choice, setChoice] = useState<string | null>(null);
@@ -209,9 +215,11 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
         Maghrib: fMaghrib || "—", Isha: fIsha || "—",
       },
       events: fEvent.trim() ? [{ title: fEvent.trim().slice(0, 120), when: "See notice board" }] : [],
-      imageUrl: fImage.trim() || null, videoUrl: fVideo.trim() || null,
-      jumuahTime: fJumuah || null, donationUrl: httpsOnly(fDonation),
-      customButtonLabel: fCustomLabel.trim().slice(0, 40) || null, customButtonUrl: httpsOnly(fCustomUrl),
+      // Branding (logo/picture, video, custom button) is Masjid Pro;
+      // donation forms/links are Masjid Plus. Basic listing stays free.
+      imageUrl: pro ? fImage.trim() || null : null, videoUrl: pro ? fVideo.trim() || null : null,
+      jumuahTime: fJumuah || null, donationUrl: plus ? httpsOnly(fDonation) : null,
+      customButtonLabel: pro ? fCustomLabel.trim().slice(0, 40) || null : null, customButtonUrl: pro ? httpsOnly(fCustomUrl) : null,
       latitude: fLat.trim() ? Number(fLat) : null, longitude: fLng.trim() ? Number(fLng) : null,
       description: fDesc.trim() || null, address: fAddress.trim() || null, contact: fContact.trim() || null,
       mine: true,
@@ -367,7 +375,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button onClick={() => setDetail(m)} className="rounded-xl border border-primary/50 py-2.5 text-sm font-semibold text-primary hover:bg-accent">View Masjid</button>
-              <button onClick={() => setDisplayMode(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> Display Mode</button>
+              <button onClick={() => openDisplay(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> {pro ? "Display Mode" : "🔒 Display Mode · Pro"}</button>
             </div>
             {m.events.length > 0 && (
               <ul className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
@@ -484,13 +492,13 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                   className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
               </label>
               <label className="text-xs text-muted-foreground">
-                Picture URL (hero photo)
-                <input value={fImage} onChange={(e) => setFImage(e.target.value)} placeholder="https://…/masjid.jpg"
+                Picture / logo URL (hero photo){pro ? "" : " — 🔒 Masjid Pro"}
+                <input value={fImage} disabled={!pro} onChange={(e) => setFImage(e.target.value)} placeholder={pro ? "https://…/masjid.jpg" : "Masjid Pro feature"}
                   className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
               </label>
               <label className="text-xs text-muted-foreground">
-                Video URL (YouTube or MP4)
-                <input value={fVideo} onChange={(e) => setFVideo(e.target.value)} placeholder="https://youtube.com/watch?v=…"
+                Video URL (YouTube or MP4){pro ? "" : " — 🔒 Masjid Pro"}
+                <input value={fVideo} disabled={!pro} onChange={(e) => setFVideo(e.target.value)} placeholder={pro ? "https://youtube.com/watch?v=…" : "Masjid Pro feature"}
                   className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" />
               </label>
               <label className="text-xs text-muted-foreground">
@@ -512,12 +520,12 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
               </label>
               <div className="grid grid-cols-2 gap-3">
                 {timeInput("Jumu'ah iqamah", fJumuah, setFJumuah)}
-                <label className="text-xs text-muted-foreground">Donation link (https)
-                  <input value={fDonation} onChange={(e) => setFDonation(e.target.value)} placeholder="https://…/donate" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
-                <label className="text-xs text-muted-foreground">Custom button label
-                  <input value={fCustomLabel} onChange={(e) => setFCustomLabel(e.target.value)} maxLength={40} placeholder="e.g. Programs" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
-                <label className="text-xs text-muted-foreground">Custom button link (https)
-                  <input value={fCustomUrl} onChange={(e) => setFCustomUrl(e.target.value)} placeholder="https://…" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Donation link / Stripe form (https){plus ? "" : " — 🔒 Masjid Plus"}
+                  <input value={fDonation} disabled={!plus} onChange={(e) => setFDonation(e.target.value)} placeholder={plus ? "https://…/donate" : "Masjid Plus feature"} className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Custom button label{pro ? "" : " — 🔒 Masjid Pro"}
+                  <input value={fCustomLabel} disabled={!pro} onChange={(e) => setFCustomLabel(e.target.value)} maxLength={40} placeholder={pro ? "e.g. Programs" : "Masjid Pro feature"} className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
+                <label className="text-xs text-muted-foreground">Custom button link (https){pro ? "" : " — 🔒 Masjid Pro"}
+                  <input value={fCustomUrl} disabled={!pro} onChange={(e) => setFCustomUrl(e.target.value)} placeholder={pro ? "https://…" : "Masjid Pro feature"} className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
                 <label className="text-xs text-muted-foreground">Latitude (for Nearby, optional)
                   <input value={fLat} onChange={(e) => setFLat(e.target.value)} inputMode="decimal" placeholder="40.7128" className="mt-1 w-full rounded-xl border bg-secondary px-3 py-2.5 text-sm text-foreground" /></label>
                 <label className="text-xs text-muted-foreground">Longitude (optional)
@@ -529,7 +537,7 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                 Create Masjid — Free
               </button>
               <p className="text-center text-[11px] text-muted-foreground">
-                Free forever. Saved on this device; sign in and it is sent to ImanFitness staff for approval. Your 🕌 masjid badge appears next to your name.
+                Basic listing is free forever. TV signage, logo/colors and timetable are Masjid Pro; donation forms and congregation push are Masjid Plus. Saved on this device; sign in and it is sent to ImanFitness staff for approval.
               </p>
             </div>
           </div>
@@ -584,9 +592,16 @@ export function MasjidTab({ onSetLocal, canAdd = false }: { onSetLocal?: (m: Mas
                   </ul>
                 </>
               )}
+              <div className="mt-6">
+                {plus ? (
+                  <p className="rounded-2xl border border-primary/40 bg-primary/5 p-4 text-sm"><strong className="text-primary">Masjid Plus:</strong> push notifications to your congregation and Stripe donation forms (0% platform fee) are included in your plan. Post announcements in the employee area; congregation push sending is being connected — personal Athan push stays free for everyone.</p>
+                ) : (
+                  <Locked need="Masjid Plus" feature="Push notifications to your congregation" onUpgrade={onUpgrade} />
+                )}
+              </div>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 <button onClick={() => { pick(detail); }} className="rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Set as Local Masjid</button>
-                <button onClick={() => setDisplayMode(detail)} className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><MonitorPlay size={18} /> TV Display Mode</button>
+                <button onClick={() => openDisplay(detail)} className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><MonitorPlay size={18} /> {pro ? "TV Display Mode" : "🔒 TV Display Mode · Masjid Pro"}</button>
               </div>
             </div>
           </div>
