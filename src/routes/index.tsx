@@ -28,6 +28,7 @@ import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
 import { BigDisplayCenter, BigDisplayEntry } from "@/components/BigDisplayCenter";
 import { ImanPadLink } from "@/components/ImanPadLink";
 import { DonateCard } from "@/components/DonateCard";
+import { SalahTimings } from "@/components/SalahTimings";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -79,6 +80,9 @@ function Index() {
     try { if (localStorage.getItem("officialImanPad") === "on") setDisplay(true); } catch { /* ignore */ }
   }, []);
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
+  const [calcMethod, setCalcMethod] = useState(5);
+  const [asrSchool, setAsrSchool] = useState(0);
+  const coordsRef = useRef<{ lat: number; lng: number } | null>(null);
   const { user, tier, refresh: refreshTier } = useTier();
   const [reminders, setReminders] = useState<Partial<Record<Prayer, Reminder>>>({});
   const [inviteMsg, setInviteMsg] = useState("");
@@ -122,10 +126,16 @@ function Index() {
     setVolume(Number(localStorage.getItem("athanVolume") ?? 1));
     setBeepsOn(localStorage.getItem("beepsOn") !== "false");
     try { setReminders(JSON.parse(localStorage.getItem("reminders") ?? "{}")); } catch { /* ignore */ }
-    const load = (lat: number, lng: number, label: string) =>
-      loadMonth(lat, lng)
+    const storedMethod = Number(localStorage.getItem("calcMethod") ?? 5);
+    const storedSchool = Number(localStorage.getItem("asrSchool") ?? 0);
+    if (Number.isFinite(storedMethod)) setCalcMethod(storedMethod);
+    if (storedSchool === 1) setAsrSchool(1);
+    const load = (lat: number, lng: number, label: string) => {
+      coordsRef.current = { lat, lng };
+      return loadMonth(lat, lng, Number.isFinite(storedMethod) ? storedMethod : 5, storedSchool === 1 ? 1 : 0)
         .then((days) => { setPrayerMonth(days); setToday(days[new Date().getDate() - 1] ?? null); setPlace(label); })
         .catch(() => setPlace("Could not load prayer times"));
+    };
     if (navigator.geolocation)
       navigator.geolocation.getCurrentPosition(
         (p) => load(p.coords.latitude, p.coords.longitude, "Your location"),
@@ -142,11 +152,26 @@ function Index() {
     if (!on) { setPlace("Travel mode off"); return; }
     if (!navigator.geolocation) { setPlace("Travel mode: location unavailable"); return; }
     navigator.geolocation.getCurrentPosition(
-      (p) => loadMonth(p.coords.latitude, p.coords.longitude)
-        .then((days) => { setPrayerMonth(days); setToday(days[new Date().getDate() - 1] ?? null); setPlace("Travel mode · your current location"); })
-        .catch(() => setPlace("Travel mode: could not load prayer times")),
+      (p) => {
+        coordsRef.current = { lat: p.coords.latitude, lng: p.coords.longitude };
+        loadMonth(p.coords.latitude, p.coords.longitude, calcMethod, asrSchool)
+          .then((days) => { setPrayerMonth(days); setToday(days[new Date().getDate() - 1] ?? null); setPlace("Travel mode · your current location"); })
+          .catch(() => setPlace("Travel mode: could not load prayer times"));
+      },
       () => setPlace("Travel mode: location blocked"),
     );
+  };
+
+  const handleMethodChange = (method: number, school: number) => {
+    setCalcMethod(method);
+    setAsrSchool(school);
+    localStorage.setItem("calcMethod", String(method));
+    localStorage.setItem("asrSchool", String(school));
+    const c = coordsRef.current;
+    if (!c) return;
+    loadMonth(c.lat, c.lng, method, school)
+      .then((days) => { setPrayerMonth(days); setToday(days[new Date().getDate() - 1] ?? null); })
+      .catch(() => setPlace("Could not reload prayer times with that method"));
   };
 
   const notify = (title: string, body: string) => {
@@ -332,31 +357,23 @@ function Index() {
 
           {EnableCard}
 
-          {today && (
-            <div className="rounded-2xl border bg-card">
-              {localMasjid && (
-                <p className="border-b px-5 py-2 text-xs text-muted-foreground">
-                  ⭐ Favorite masjid: <span className="font-semibold text-primary">{localMasjid.name}</span> · {localMasjid.area}
-                </p>
-              )}
-              <div className={`grid px-5 py-2 text-[11px] uppercase tracking-widest text-muted-foreground ${localMasjid ? "grid-cols-3" : "grid-cols-2"}`}>
-                <span>Prayer</span><span className="text-right">Athan</span>
-                {localMasjid && <span className="text-right">Iqamah</span>}
-              </div>
-              <ul className="divide-y border-t">
-                {PRAYERS.map((p) => (
-                  <li key={p} className={`grid px-5 py-3 ${localMasjid ? "grid-cols-3" : "grid-cols-2"} ${next?.name === p ? "bg-accent font-semibold text-primary" : ""}`}>
-                    <span>{p}</span><span className="text-right tabular-nums">{times?.[p]}</span>
-                    {localMasjid && <span className="text-right tabular-nums text-primary">{localMasjid.iqamah[p] ?? "—"}</span>}
-                  </li>
-                ))}
-              </ul>
+          {prayerMonth.length > 0 ? (
+            <SalahTimings
+              month={prayerMonth}
+              offsets={offsets}
+              localMasjid={localMasjid}
+              now={now}
+              place={place}
+              method={calcMethod}
+              school={asrSchool}
+              onMethodChange={handleMethodChange}
+              onConnectMasjid={() => setTab("masjid")}
+              onOpenSettings={() => setTab("settings")}
+            />
+          ) : (
+            <div className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">
+              Loading Salah timings…
             </div>
-          )}
-          {!localMasjid && (
-            <button onClick={() => setTab("masjid")} className="mx-auto text-xs text-primary underline-offset-4 hover:underline">
-              Connect a Masjid to view Iqamah times →
-            </button>
           )}
 
           <section data-tour="tasbih" className="rounded-2xl border bg-card p-5 text-center">
