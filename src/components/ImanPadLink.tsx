@@ -3,6 +3,7 @@ import { Battery, Clock3, HeartHandshake, Home, Landmark, Link2, Mail, ShieldAle
 import { Button } from "@/components/ui/button";
 import { Locked } from "@/components/PremiumCard";
 import { hasPlus, type Tier } from "@/lib/plans";
+import { isImanPadClockModeEnabled, setImanPadClockMode } from "@/lib/imanpad-mode";
 
 const ORDER_EMAIL = "dawude627@gmail.com";
 
@@ -91,8 +92,10 @@ export function ImanPadLink({ onOpenDisplay, tier = "free", onUpgrade }: { onOpe
     setOfficial(v);
     try {
       localStorage.setItem("officialImanPad", v ? "on" : "off");
-      if (v) localStorage.setItem("imanpadMode", "on");
     } catch { /* ignore */ }
+    // Display only shows when ImanPad/Clock Mode is enabled; turning
+    // Official Mode off hides the display again.
+    setImanPadClockMode(v);
     if (v) onOpenDisplay?.();
   };
 
@@ -147,9 +150,10 @@ export function ImanPadLink({ onOpenDisplay, tier = "free", onUpgrade }: { onOpe
                   Code {paired.code} · paired {new Date(paired.pairedAt).toLocaleDateString()}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {onOpenDisplay && <Button onClick={onOpenDisplay}>Open display</Button>}
+                  {onOpenDisplay && isImanPadClockModeEnabled() && <Button onClick={onOpenDisplay}>Open display</Button>}
                   <Button onClick={unpair} variant="outline">Unpair</Button>
                 </div>
+                {!isImanPadClockModeEnabled() && <p className="mt-2 text-xs text-muted-foreground">Display only shows when ImanPad/Clock Mode is enabled above.</p>}
               </>
             ) : (
               <>
@@ -223,11 +227,12 @@ export function ImanPadLink({ onOpenDisplay, tier = "free", onUpgrade }: { onOpe
             🟢 Official ImanPad — this device is set as an ImanPad for Masjid & Home.
           </p>
         )}
-        {onOpenDisplay && (
+        {onOpenDisplay && official && plus && (
           <Button onClick={onOpenDisplay} className="mt-4 w-full py-3 font-bold">
             Open Official ImanPad Display
           </Button>
         )}
+        {!(official && plus) && <p className="mt-3 text-xs text-muted-foreground">Display only shows when ImanPad/Clock Mode is enabled.</p>}
         <p className="mt-3 text-xs text-muted-foreground">
           Tip: set the tablet screen timeout to Never and keep ImanFitness open in Recent apps so Athan is never missed.
         </p>

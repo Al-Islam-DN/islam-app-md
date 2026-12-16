@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone, Star, Navigation, HeartHandshake, Share2 } from "lucide-react";
 import { DemoMasjid } from "@/components/DemoMasjid";
 import { DisplaySlides } from "@/components/DisplaySlides";
+import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
 import { Locked } from "@/components/PremiumCard";
 import { hasPlus, hasPro, type Tier } from "@/lib/plans";
 
@@ -59,11 +60,17 @@ export function getLocalMasjid(): Masjid | null {
   return mine.find((m) => m.id === id) ?? null;
 }
 
-export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean; tier?: Tier; onUpgrade?: () => void }) {
+export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade, onEnableDisplayMode }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean; tier?: Tier; onUpgrade?: () => void; onEnableDisplayMode?: () => void }) {
   const pro = hasPro(tier);
   const plus = hasPlus(tier);
-  // Full TV signage / multi-screen announcements are Masjid Pro.
-  const openDisplay = (m: Masjid) => { if (pro) setDisplayMode(m); else onUpgrade?.(); };
+  // Display only shows when ImanPad/Clock Mode is enabled on this device,
+  // in addition to full TV signage being Masjid Pro.
+  const displayModeEnabled = isImanPadClockModeEnabled();
+  const openDisplay = (m: Masjid) => {
+    if (!pro) { onUpgrade?.(); return; }
+    if (!displayModeEnabled) { onEnableDisplayMode?.(); return; }
+    setDisplayMode(m);
+  };
   const [query, setQuery] = useState("");
   const [mine, setMine] = useState<Masjid[]>([]);
   const [choice, setChoice] = useState<string | null>(null);
@@ -375,7 +382,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button onClick={() => setDetail(m)} className="rounded-xl border border-primary/50 py-2.5 text-sm font-semibold text-primary hover:bg-accent">View Masjid</button>
-              <button onClick={() => openDisplay(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> {pro ? "Display Mode" : "🔒 Display Mode · Pro"}</button>
+              <button onClick={() => openDisplay(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> {!pro ? "🔒 Display Mode · Pro" : displayModeEnabled ? "Display Mode" : "Enable ImanPad/Clock Mode for Display"}</button>
             </div>
             {m.events.length > 0 && (
               <ul className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
@@ -601,7 +608,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
               </div>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 <button onClick={() => { pick(detail); }} className="rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Set as Local Masjid</button>
-                <button onClick={() => openDisplay(detail)} className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><MonitorPlay size={18} /> {pro ? "TV Display Mode" : "🔒 TV Display Mode · Masjid Pro"}</button>
+                <button onClick={() => openDisplay(detail)} className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><MonitorPlay size={18} /> {!pro ? "🔒 TV Display Mode · Masjid Pro" : displayModeEnabled ? "TV Display Mode" : "Enable ImanPad/Clock Mode for Display"}</button>
               </div>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { SalahTracker, HijriCalendar, HabitTrackers } from "@/components/Tracker
 import { DUAS, HADITHS, NAMES, STUDY_TIPS } from "@/lib/content";
 import { Button } from "@/components/ui/button";
 import { WeeklyProgress } from "@/components/WeeklyProgress";
+import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
 import { StudyTimer } from "@/components/StudyTimer";
 
 type Sec = "menu" | "hadith" | "duas" | "names" | "tracker" | "calendar" | "habits" | "study" | "weekly" | "saved" | "timer" | "zakat";
@@ -44,7 +45,10 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
           ["hadith", "Hadiths", `${HADITHS.length} authentic narrations`, ScrollText],
           ["duas", "Duas", `${DUAS.length} daily supplications`, HandHeart],
           ["names", "Names of Allah", "Beautiful names & meanings", Sparkles],
-        ] as const).map(([id, t, s, Icon]) => (
+        ] as const)
+          // Display only shows when ImanPad/Clock Mode is enabled.
+          .filter(([id]) => id !== "display" || isImanPadClockModeEnabled())
+          .map(([id, t, s, Icon]) => (
           <Button variant="outline" key={id} onClick={() => (id === "display" ? onDisplay() : setSec(id))}
             className="h-auto justify-start gap-4 whitespace-normal rounded-lg bg-card p-4 text-left hover:border-primary">
             <Icon className="shrink-0 text-primary" />

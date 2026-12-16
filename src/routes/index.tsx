@@ -27,6 +27,7 @@ import { MasjidalFeatures } from "@/components/MasjidalFeatures";
 import { TrackerTab } from "@/components/TrackerTab";
 import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
 import { BigDisplayCenter, BigDisplayEntry } from "@/components/BigDisplayCenter";
+import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
 import { ImanPadLink } from "@/components/ImanPadLink";
 import { DonateCard } from "@/components/DonateCard";
 import { SalahTimings } from "@/components/SalahTimings";
@@ -77,6 +78,9 @@ function Index() {
   const [volume, setVolume] = useState(1);
   const [beepsOn, setBeepsOn] = useState(true);
   const [display, setDisplay] = useState(false);
+  // Display only shows when ImanPad/Clock Mode is enabled on this device;
+  // otherwise send the user to the ImanPad tab to turn it on.
+  const openDisplay = () => { if (isImanPadClockModeEnabled()) setDisplay(true); else setTab("imanpad"); };
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
   const [calcMethod, setCalcMethod] = useState(5);
   const [asrSchool, setAsrSchool] = useState(0);
@@ -509,13 +513,13 @@ function Index() {
 
       {tab === "tracker" && <TrackerTab userId={user?.id} userName={user?.user_metadata?.full_name || user?.email} />}
       {tab === "videos" && <VideosTab />}
-      {tab === "more" && (<div className="flex flex-col gap-5"><MoreTab onDisplay={() => setDisplay(true)} /></div>)}
-      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd tier={tier} onUpgrade={() => setTab("pricing")} />}
+      {tab === "more" && (<div className="flex flex-col gap-5"><MoreTab onDisplay={openDisplay} /></div>)}
+      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd tier={tier} onUpgrade={() => setTab("pricing")} onEnableDisplayMode={() => setTab("imanpad")} />}
       {tab === "pricing" && <PricingPlans user={user} tier={tier} refresh={refreshTier} />}
       {tab === "imanpad" && (
         <div className="flex flex-col gap-5">
-          <BigDisplayEntry onOpen={() => setDisplay(true)} />
-          <ImanPadLink onOpenDisplay={() => setDisplay(true)} tier={tier} onUpgrade={() => setTab("pricing")} />
+          <BigDisplayEntry onOpen={openDisplay} />
+          <ImanPadLink onOpenDisplay={openDisplay} tier={tier} onUpgrade={() => setTab("pricing")} />
           <DonateCard />
         </div>
       )}
@@ -604,7 +608,7 @@ function Index() {
         </div>
       </nav>
 
-      {display && (
+      {display && isImanPadClockModeEnabled() && (
         <BigDisplayCenter times={times} nextName={next?.name} countdown={next ? fmt(remaining) : "--:--:--"} now={now} hijri={today?.hijri} place={place} localMasjid={localMasjid} onClose={() => setDisplay(false)} />
       )}
 

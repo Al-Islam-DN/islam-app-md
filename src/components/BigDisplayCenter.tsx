@@ -3,6 +3,7 @@ import { Maximize, MonitorPlay, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Masjid } from "@/components/MasjidTab";
 import { DisplaySlides } from "@/components/DisplaySlides";
+import { isImanPadClockModeEnabled, setImanPadClockMode } from "@/lib/imanpad-mode";
 
 const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 export const IMANPAD_BACKGROUNDS = [
@@ -22,16 +23,18 @@ const DAILY = [
 ];
 
 export function BigDisplayEntry({ onOpen }: { onOpen: () => void }) {
-  const [on, setOn] = useState(() => { try { return localStorage.getItem("imanpadMode") === "on"; } catch { return false; } });
+  const [on, setOn] = useState(isImanPadClockModeEnabled);
   const [bg, setBg] = useState<BgId>(savedBg);
-  const toggle = (v:boolean) => { setOn(v); try{localStorage.setItem("imanpadMode", v?"on":"off");}catch{} if(v) onOpen(); };
+  const toggle = (v:boolean) => { setOn(v); setImanPadClockMode(v); if(v) onOpen(); };
   return (
-    <section aria-label="ImanPad Mode" className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
-      <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><MonitorPlay size={22} /> ImanPad Mode</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Multiple displays for ImanPad / TV — swipe left and right: Salah Times, Masjid Image, Announcements, Donation and Salah Time Changes. Employee changes live.</p>
-      <label className="mt-4 flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold">Enable ImanPad Mode
-        <input type="checkbox" checked={on} onChange={(e)=>toggle(e.target.checked)} className="h-6 w-6 accent-primary" aria-label="Enable ImanPad Mode" />
+    <section aria-label="ImanPad/Clock Mode" className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
+      <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><MonitorPlay size={22} /> ImanPad/Clock Mode</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Multiple displays for ImanPad / ImanClock / TV — swipe left and right: Salah Times, Masjid Image, Announcements, Donation and Salah Time Changes. Employee changes live. The display only shows when ImanPad/Clock Mode is enabled.</p>
+      <label className="mt-4 flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold">Enable ImanPad/Clock Mode
+        <input type="checkbox" checked={on} onChange={(e)=>toggle(e.target.checked)} className="h-6 w-6 accent-primary" aria-label="Enable ImanPad/Clock Mode" />
       </label>
+      {!on && <p className="mt-3 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground" role="status">Display is hidden. Turn on ImanPad/Clock Mode above to show the display.</p>}
+      {on && (<>
       <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">ImanPad background</p>
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {IMANPAD_BACKGROUNDS.map(b=>(
@@ -39,7 +42,8 @@ export function BigDisplayEntry({ onOpen }: { onOpen: () => void }) {
             className={`rounded-xl border p-3 text-left text-sm font-semibold ${bg===b.id?"ring-2 ring-primary":""}`} style={b.style}>{b.label}</button>
         ))}
       </div>
-      <button onClick={onOpen} className="mt-4 w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">Open ImanPad / Big Display</button>
+      <button onClick={onOpen} className="mt-4 w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">Open ImanPad/Clock Display</button>
+      </>)}
     </section>
   );
 }
