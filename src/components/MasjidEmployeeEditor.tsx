@@ -6,20 +6,23 @@ import { PRAYERS } from '@/lib/athan';
 import { Button } from './ui/button';
 import { Trash2 } from 'lucide-react';
 
-export type StaffEvent = { id: string; title: string; when_text: string };
+export type StaffEvent = { id: string; title: string; when_text: string; image_url?: string | null };
 
-export function MasjidEmployeeEditor({ masjidId, iqamah, events, staff, reload }: {
+export function MasjidEmployeeEditor({ masjidId, iqamah, events, staff, reload, donationMethods = [] }: {
   masjidId: string;
   iqamah: Record<string, string>;
   events: StaffEvent[];
   staff: boolean;
   reload: () => Promise<void>;
+  donationMethods?: { label: string; url: string }[];
 }) {
   const addEvent = useServerFn(addMasjidEvent);
   const assign = useServerFn(assignMasjidEmployee);
   const [times, setTimes] = useState(iqamah);
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [methodsText, setMethodsText] = useState(() => donationMethods.map((d) => `${d.label} | ${d.url}`).join('\n'));
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [ok, setOk] = useState(false);
@@ -79,7 +82,7 @@ export function MasjidEmployeeEditor({ masjidId, iqamah, events, staff, reload }
       <ul className="mt-1 divide-y">
         {events.map((e) => (
           <li key={e.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-            <span>{e.title}<span className="block text-xs text-muted-foreground">{e.when_text}</span></span>
+            <span>{e.image_url && <img src={e.image_url} alt={e.title} loading="lazy" className="mb-1 max-h-32 w-full rounded-lg border object-cover" />}{e.title}<span className="block text-xs text-muted-foreground">{e.when_text}</span></span>
             <Button size="icon" variant="outline" disabled={busy} aria-label={`Delete event ${e.title}`}
               onClick={() => void run(async () => {
                 const { data, error } = await supabase.from('masjid_events').delete().eq('id', e.id).select('id');
@@ -93,8 +96,8 @@ export function MasjidEmployeeEditor({ masjidId, iqamah, events, staff, reload }
       <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          await addEvent({ data: { masjidId, title: title.trim(), when: when.trim() } });
-          setTitle(''); setWhen('');
+          await addEvent({ data: { masjidId, title: title.trim(), when: when.trim(), ...(imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}) } });
+          setTitle(''); setWhen(''); setImageUrl('');
         }, 'Event added ✅');
       }}>
         <input required maxLength={120} aria-label="Event title" placeholder="Event title — e.g. Friday halaqa"
@@ -103,8 +106,24 @@ export function MasjidEmployeeEditor({ masjidId, iqamah, events, staff, reload }
         <input required maxLength={80} aria-label="Event date and time" placeholder="Date and time — e.g. Fridays after Isha"
           value={when} onChange={(e) => setWhen(e.target.value)}
           className="rounded-lg border bg-secondary p-2 text-sm" />
-        <Button size="sm" disabled={busy || !title.trim() || !when.trim()} type="submit">Add event</Button>
+        <input aria-label="Announcement image URL" placeholder="Announcement image URL (optional) — https://…/flyer.jpg"
+          value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
+          className="rounded-lg border bg-secondary p-2 text-sm" />
+        <Button size="sm" disabled={busy || !title.trim() || !when.trim() || (!!imageUrl.trim() && !/^https:\/\//i.test(imageUrl.trim()))} type="submit">Add announcement</Button>
       </form>
+
+      <p className="mt-4 text-xs font-semibold text-muted-foreground">Donation methods</p>
+      <p className="mt-1 text-[11px] text-muted-foreground">One per line: Label | https://link — e.g. Zakat, Sadaqah, Building Fund. Each shows with its own QR code on the Donation display.</p>
+      <textarea aria-label="Donation methods" rows={4} value={methodsText} onChange={(e) => setMethodsText(e.target.value)}
+        placeholder={'Zakat | https://…\nSadaqah | https://…'}
+        className="mt-2 w-full rounded-lg border bg-secondary p-2 text-sm" />
+      <Button size="sm" className="mt-2" disabled={busy} onClick={() => void run(async () => {
+        const methods = methodsText.split('\n').map((line) => { const [label, ...rest] = line.split('|'); return { label: (label ?? '').trim().slice(0, 40), url: rest.join('|').trim() }; }).filter((x) => x.label || x.url);
+        if (methods.length > 8) throw new Error('Maximum 8 donation methods.');
+        if (methods.some((x) => !x.label || !/^https:\/\//i.test(x.url))) throw new Error('Each donation method: Label | https://link');
+        const { error } = await supabase.rpc('update_masjid_donation_methods', { _id: masjidId, _methods: methods });
+        if (error) throw new Error('Could not save donation methods. Check your employee access and try again.');
+      }, 'Donation methods saved ✅')}>Save donation methods</Button>
 
       {staff && (
         <div className="mt-4 flex flex-col gap-2 border-t pt-3">

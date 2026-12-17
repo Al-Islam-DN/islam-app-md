@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { httpsOnly, type Masjid } from "@/components/MasjidTab";
+import { httpsOnly, parseDonationMethods, type Masjid } from "@/components/MasjidTab";
+import { AYATS, DUAS, dayIndex } from "@/lib/content";
 
 const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 const SALAH_CHANGE_RE = /(salah|iqamah|athan|prayer|jumu|time\s*change|changing|new\s+time|changed)/i;
@@ -15,14 +16,17 @@ type Props = {
 
 /**
  * Multiple swipeable displays for ImanPad / TV:
- * Salah Times → Masjid Image → Announcements → Donation → Salah Time Changes.
+ * Salah Times → Masjid Image → Announcements → Image Announcements + Ayat & Dua of the Day → Donation Methods → Salah Time Changes.
  * Swipe left for the next display, swipe right to go back.
  * Arrow buttons, dots and keyboard arrows work too.
  */
 export function DisplaySlides({ masjid, main, athanTimes, onClose }: Props) {
   const announcements = masjid?.events ?? [];
   const salahChanges = announcements.filter((a) => SALAH_CHANGE_RE.test(`${a.title} ${a.when}`));
-  const donationUrl = httpsOnly(masjid?.donationUrl);
+  const donationMethods = masjid?.donationMethods?.length ? masjid.donationMethods : parseDonationMethods(null, masjid?.donationUrl);
+  const imageAnnouncements = announcements.filter((a) => a.imageUrl);
+  const ayat = AYATS[dayIndex(AYATS.length)]!;
+  const dua = DUAS[dayIndex(DUAS.length)]!;
   const customUrl = httpsOnly(masjid?.customButtonUrl);
 
   const slides: { id: string; label: string; content: ReactNode }[] = [
@@ -63,12 +67,49 @@ export function DisplaySlides({ masjid, main, athanTimes, onClose }: Props) {
             <ul className="w-full space-y-3 text-left">
               {announcements.map((a, i) => (
                 <li key={i} className="rounded-3xl border bg-card/90 p-5">
+                  {a.imageUrl && <img src={a.imageUrl} alt={a.title} className="mb-3 max-h-[38vh] w-full rounded-2xl border object-cover" />}
                   <p className="text-2xl font-bold">📢 {a.title.replace(/^!\s*/, "")}</p>
                   <p className="mt-1 text-base opacity-80">{a.when}</p>
                 </li>
               ))}
             </ul>
           )}
+        </div>
+      ),
+    },
+    {
+      id: "image-announcements",
+      label: "🖼️ Image Announcements",
+      content: (
+        <div className="flex w-full max-w-6xl flex-col items-center gap-5">
+          <p className="text-xs font-bold uppercase tracking-[0.35em] text-primary">Image Announcements</p>
+          <h3 className="font-display text-4xl text-primary sm:text-6xl">{masjid?.name ?? "ImanFitness"}</h3>
+          {!masjid ? <p className="text-3xl font-bold">No Local Masjid</p> : imageAnnouncements.length === 0 ? (
+            <p className="max-w-2xl text-2xl font-bold">No image announcements yet</p>
+          ) : (
+            <div className="grid w-full gap-4 sm:grid-cols-2">
+              {imageAnnouncements.map((a, i) => (
+                <figure key={i} className="overflow-hidden rounded-3xl border bg-card/90 text-left">
+                  <img src={a.imageUrl!} alt={a.title} className="max-h-[42vh] w-full object-cover" />
+                  <figcaption className="p-4"><p className="text-xl font-bold">📢 {a.title.replace(/^!\s*/, "")}</p><p className="mt-1 text-sm opacity-80">{a.when}</p></figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+          <div className="grid w-full gap-4 text-left sm:grid-cols-2">
+            <section className="rounded-3xl border border-primary/50 bg-card/90 p-5">
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">📖 Ayat of the Day</p>
+              <p dir="rtl" className="mt-3 text-3xl leading-relaxed">{ayat.ar}</p>
+              <p className="mt-3 text-lg">“{ayat.en}”</p>
+              <p className="mt-2 text-sm font-bold text-primary">{ayat.ref}</p>
+            </section>
+            <section className="rounded-3xl border border-primary/50 bg-card/90 p-5">
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">🤲 Dua of the Day · {dua.title}</p>
+              <p dir="rtl" className="mt-3 text-3xl leading-relaxed">{dua.ar}</p>
+              <p className="mt-3 text-lg">“{dua.en}”</p>
+              <p className="mt-2 text-sm font-bold text-primary">{dua.ref}</p>
+            </section>
+          </div>
         </div>
       ),
     },
@@ -80,25 +121,22 @@ export function DisplaySlides({ masjid, main, athanTimes, onClose }: Props) {
           <p className="text-xs font-bold uppercase tracking-[0.35em] text-primary">Donation</p>
           <p className="text-7xl">🤲</p>
           <h3 className="font-display text-4xl text-primary sm:text-6xl">Support {masjid?.name ?? "Your Masjid"}</h3>
-          {donationUrl ? (
-            <>
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(donationUrl)}`}
-                alt="Scan to donate"
-                className="h-60 w-60 rounded-3xl border bg-white p-3"
-              />
-              <p className="text-lg font-semibold">Scan with your phone camera to donate</p>
-              <a href={donationUrl} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-primary px-8 py-4 text-xl font-bold text-primary-foreground hover:opacity-90">
-                Donate to this masjid
-              </a>
-              <p className="max-w-2xl break-all text-sm opacity-80">{donationUrl}</p>
-            </>
+          {donationMethods.length ? (
+            <div className="grid w-full gap-4 sm:grid-cols-2">
+              {donationMethods.map((d) => (
+                <div key={d.label + d.url} className="flex flex-col items-center gap-3 rounded-3xl border bg-card/90 p-5">
+                  <p className="text-2xl font-bold text-primary">{d.label}</p>
+                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(d.url)}`} alt={`Scan to donate — ${d.label}`} className="h-52 w-52 rounded-3xl border bg-white p-3" />
+                  <p className="text-base font-semibold">Scan with your phone camera</p>
+                  <a href={d.url} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-primary px-6 py-3 text-lg font-bold text-primary-foreground hover:opacity-90">{d.label}</a>
+                  <p className="max-w-full break-all text-xs opacity-80">{d.url}</p>
+                </div>
+              ))}
+            </div>
           ) : (
             <>
-              <p className="max-w-2xl text-2xl font-bold">{masjid ? "No donation link added yet" : "No Local Masjid"}</p>
-              <p className="max-w-2xl text-base opacity-80">
-                Masjid staff can add the masjid donation link in the Masjid tab. A scan-to-donate QR code will then show here for everyone.
-              </p>
+              <p className="max-w-2xl text-2xl font-bold">{masjid ? "No donation methods added yet" : "No Local Masjid"}</p>
+              <p className="max-w-2xl text-base opacity-80">Masjid staff can add donation methods (Zakat, Sadaqah, Building Fund…) in the Masjid tab or employee area. Scan-to-donate QR codes will then show here.</p>
             </>
           )}
           {customUrl && (

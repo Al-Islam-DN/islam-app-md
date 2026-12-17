@@ -13,9 +13,9 @@ export const assignMasjidEmployee = createServerFn({ method: 'POST' }).middlewar
   return { saved: true };
 });
 export const addMasjidEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-.inputValidator((input: unknown) => z.object({ masjidId: z.string().uuid(), title: z.string().trim().min(1).max(120), when: z.string().trim().min(1).max(80) }).parse(input))
+.inputValidator((input: unknown) => z.object({ masjidId: z.string().uuid(), title: z.string().trim().min(1).max(120), when: z.string().trim().min(1).max(80), imageUrl: z.string().trim().url().startsWith('https://').max(500).optional() }).parse(input))
 .handler(async ({ data, context }) => {
-  const { error } = await context.supabase.from('masjid_events').insert({ masjid_id: data.masjidId, title: data.title, when_text: data.when });
+  const { error } = await context.supabase.from('masjid_events').insert({ masjid_id: data.masjidId, title: data.title, when_text: data.when, image_url: data.imageUrl ?? null });
   if (error) throw new Error('Could not add this event; assigned employee access is required');
   const lovable = process.env['LOVABLE_API_KEY'], connection = process.env['FIREBASE_MESSAGING_API_KEY'];
   if (lovable && connection) { const { drainPush } = await import('./push.server'); await drainPush({ lovable, connection }); }

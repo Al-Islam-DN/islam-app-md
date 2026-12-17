@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize, MonitorPlay, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Masjid } from "@/components/MasjidTab";
+import { parseDonationMethods, type Masjid } from "@/components/MasjidTab";
 import { DisplaySlides } from "@/components/DisplaySlides";
 import { isImanPadClockModeEnabled, setImanPadClockMode } from "@/lib/imanpad-mode";
 
@@ -29,7 +29,7 @@ export function BigDisplayEntry({ onOpen }: { onOpen: () => void }) {
   return (
     <section aria-label="ImanPad/Clock Mode" className="rounded-2xl border border-primary/40 bg-primary/5 p-5">
       <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><MonitorPlay size={22} /> ImanPad/Clock Mode</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Multiple displays for ImanPad / ImanClock / TV — swipe left and right: Salah Times, Masjid Image, Announcements, Donation and Salah Time Changes. Employee changes live. The display only shows when ImanPad/Clock Mode is enabled.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Multiple displays for ImanPad / ImanClock / TV — swipe left and right: Salah Times, Masjid Image, Announcements, Image Announcements with Ayat & Dua of the Day, Donation Methods and Salah Time Changes. Employee changes live. The display only shows when ImanPad/Clock Mode is enabled.</p>
       <label className="mt-4 flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold">Enable ImanPad/Clock Mode
         <input type="checkbox" checked={on} onChange={(e)=>toggle(e.target.checked)} className="h-6 w-6 accent-primary" aria-label="Enable ImanPad/Clock Mode" />
       </label>
@@ -71,7 +71,7 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
   const rootRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const cols = "id,name,area,iqamah,event,status,image_url,video_url,description,address,contact,jumuah_time,donation_url,custom_button_label,custom_button_url,masjid_events(title,when_text)";
+    const cols = "id,name,area,iqamah,event,status,image_url,video_url,description,address,contact,jumuah_time,donation_url,donation_methods,custom_button_label,custom_button_url,masjid_events(title,when_text,image_url)";
     let res = await supabase.from("masjids").select(cols).eq("status", "approved");
     if (res.error) {
       res = await supabase.from("masjids").select("id,name,area,iqamah,event,status,masjid_events(title,when_text)").eq("status", "approved") as typeof res;
@@ -83,11 +83,11 @@ export function BigDisplayCenter({ times, nextName, countdown, now, hijri, place
       imageUrl: (r.image_url as string) ?? null, videoUrl: (r.video_url as string) ?? null,
       description: (r.description as string) ?? null, address: (r.address as string) ?? null,
       contact: (r.contact as string) ?? null,
-      jumuahTime: (r.jumuah_time as string) ?? null, donationUrl: (r.donation_url as string) ?? null,
+      jumuahTime: (r.jumuah_time as string) ?? null, donationUrl: (r.donation_url as string) ?? null, donationMethods: parseDonationMethods(r.donation_methods, r.donation_url as string | null),
       customButtonLabel: (r.custom_button_label as string) ?? null, customButtonUrl: (r.custom_button_url as string) ?? null,
       status: (r.status as string) ?? null,
       events: [...(r.event ? [{ title: String(r.event), when: "See notice board" }] : []),
-        ...(((r.masjid_events as { title: string; when_text: string }[]) ?? []).map((e) => ({ title: e.title, when: e.when_text })))],
+        ...(((r.masjid_events as { title: string; when_text: string; image_url?: string | null }[]) ?? []).map((e) => ({ title: e.title, when: e.when_text, imageUrl: e.image_url ?? null })))],
     })) as Masjid[];
     setMasjids(rows);
     setUpdatedAt(new Date());

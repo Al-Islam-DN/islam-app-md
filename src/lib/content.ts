@@ -23,6 +23,17 @@ export const HADITHS: Item[] = [
   { ar: "يَسِّرُوا وَلَا تُعَسِّرُوا، وَبَشِّرُوا وَلَا تُنَفِّرُوا", en: "Make things easy, not difficult; give glad tidings and do not drive people away.", ref: "Sahih al-Bukhari 69" },
 ];
 
+export const AYATS: Item[] = [
+  { ar: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", en: "So remember Me; I will remember you. Be grateful to Me and do not deny Me.", ref: "Quran 2:152" },
+  { ar: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", en: "Indeed, with hardship comes ease.", ref: "Quran 94:6" },
+  { ar: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", en: "Verily, in the remembrance of Allah do hearts find rest.", ref: "Quran 13:28" },
+  { ar: "وَقُل رَّبِّ زِدْنِي عِلْمًا", en: "And say: My Lord, increase me in knowledge.", ref: "Quran 20:114" },
+  { ar: "ادْعُونِي أَسْتَجِبْ لَكُمْ", en: "Call upon Me; I will respond to you.", ref: "Quran 40:60" },
+  { ar: "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ", en: "If you are grateful, I will surely increase you in favor.", ref: "Quran 14:7" },
+  { ar: "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا", en: "Indeed, prayer has been decreed upon the believers at specified times.", ref: "Quran 4:103" },
+];
+export const dayIndex = (n: number) => Math.floor(Date.now() / 86400000) % n;
+
 export const DUAS: (Item & { title: string })[] = [
   { title: "Morning & evening", ar: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", en: "In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, All-Knowing. (3×)", ref: "Abu Dawud 5088, Tirmidhi 3388" },
   { title: "Before sleeping", ar: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", en: "In Your name, O Allah, I die and I live.", ref: "Sahih al-Bukhari 6324" },

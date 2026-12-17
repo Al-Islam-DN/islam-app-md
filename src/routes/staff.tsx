@@ -11,7 +11,7 @@ export const Route = createFileRoute("/staff")({
   component: StaffPage,
 });
 
-type M = { id: string; name: string; area: string; event: string | null; status: string; created_at: string; iqamah: Record<string,string>; masjid_events: StaffEvent[] };
+type M = { id: string; name: string; area: string; event: string | null; status: string; created_at: string; iqamah: Record<string,string>; donation_methods?: { label: string; url: string }[] | null; masjid_events: StaffEvent[] };
 type P = { id: string; email: string | null; display_name: string | null; phone: string | null; created_at: string };
 type R = { id: string; masjid_id: string; user_id: string; status: string; created_at: string; masjids: { name: string; area: string } | null };
 
@@ -29,7 +29,7 @@ function StaffPage() {
   const [myRequests, setMyRequests] = useState<R[]>([]);
 
   const load = async (isStaff = globalStaff) => {
-    let query = supabase.from("masjids").select("id,name,area,event,status,created_at,iqamah,masjid_events(id,title,when_text)").order("created_at", { ascending: false });
+    let query = supabase.from("masjids").select("id,name,area,event,status,created_at,iqamah,donation_methods,masjid_events(id,title,when_text,image_url)").order("created_at", { ascending: false });
     if (!isStaff) {
       const { data: assignments, error } = await supabase.from("masjid_employees").select("masjid_id");
       if (error) throw error;
@@ -177,7 +177,7 @@ function StaffPage() {
               {m.status !== "approved" && <Button size="sm" onClick={() => void setStatus(m.id, "approved")}>Accept</Button>}
               {m.status !== "declined" && <Button size="sm" variant="outline" onClick={() => void setStatus(m.id, "declined")}>Decline</Button>}
             </div>}
-            <MasjidEmployeeEditor masjidId={m.id} iqamah={m.iqamah} events={m.masjid_events} staff={globalStaff} reload={() => load()} />
+            <MasjidEmployeeEditor masjidId={m.id} iqamah={m.iqamah} events={m.masjid_events} staff={globalStaff} reload={() => load()} donationMethods={m.donation_methods ?? []} />
           </article>
         )))}
       {tab === "users" && (users.length === 0 ? <p className="text-sm text-muted-foreground">No users yet.</p> :
