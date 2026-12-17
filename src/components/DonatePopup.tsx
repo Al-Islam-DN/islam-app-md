@@ -31,7 +31,7 @@ export function DonatePopup() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label="Donate to help release ImanPad"
-        className="fixed bottom-20 left-3 z-50 flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg ring-2 ring-amber-300/70 hover:bg-emerald-500 md:bottom-5">
+        className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg ring-2 ring-amber-300/70 hover:bg-emerald-500 md:bottom-5 md:left-3 md:right-auto md:top-auto">
         <HeartHandshake size={18} /> Donate
       </button>
       {open && (
