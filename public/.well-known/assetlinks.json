@@ -1,1 +1,26 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.alislammd.imanfitnesss","sha256_cert_fingerprints":["03:F2:1A:E7:8C:31:33:A0:96:48:C6:16:22:EE:DE:9B:E2:67:B0:84:DA:08:85:8D:3C:77:7E:A6:70:D1:84:FC"]}}]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.alislammd.imanfitnesss",
+      "sha256_cert_fingerprints": [
+        "03:F2:1A:E7:8C:31:33:A0:96:48:C6:16:22:EE:DE:9B:E2:67:B0:84:DA:08:85:8D:3C:77:7E:A6:70:D1:84:FC"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.alislammd.imanfitnessss",
+      "sha256_cert_fingerprints": [
+        "47:27:84:DB:94:59:AB:FF:F4:A3:99:FD:FA:32:A1:36:5E:02:53:DF:62:47:3B:30:A4:25:B8:76:F2:77:54:E9"
+      ]
+    }
+  }
+]
