@@ -32,6 +32,7 @@ import { ImanPadLink } from "@/components/ImanPadLink";
 import { DonateCard } from "@/components/DonateCard";
 import { SalahTimings } from "@/components/SalahTimings";
 import { NotificationBell, NotificationSettingsCard } from "@/components/NotificationBell";
+import { DisclaimerButton } from "@/components/DisclaimerButton";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -325,6 +326,7 @@ function Index() {
           <span className="rounded-full border border-primary/50 px-2.5 py-1 text-[11px] font-bold text-primary">Everything Free</span>
           <button onClick={() => setTab("settings")} className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">👤 My Profile</button>
           <button onClick={() => setTourReplay((n) => n + 1)} className="rounded-full border border-primary/50 px-3 py-1 text-[11px] font-bold text-primary">🧭 Tour</button>
+          <DisclaimerButton />
           <NotificationBell />
         </div>
       </header>
@@ -578,6 +580,8 @@ function Index() {
         Quran recitations powered by <a className="font-bold text-primary underline" href="https://al-quran-al-ghani.vercel.app" target="_blank" rel="noopener noreferrer">Al-Quran Al Ghani</a>
       </p>
       <p className="mt-2 text-center text-xs tracking-[0.25em] text-primary">( MADE BY AL-ISLAM MD )</p>
+      <p className="mt-1 text-center text-xs font-bold text-primary">Made By Al-Islam MD</p>
+      <div className="mt-3 flex justify-center"><DisclaimerButton /></div>
       <p className="mt-2 text-center text-xs text-muted-foreground">
         Contact: <a className="font-semibold text-primary underline" href="mailto:al-islam-md@agentmail.to">al-islam-md@agentmail.to</a>
         {" · "}<a className="font-semibold text-primary underline" href="https://al-islam-md.netlify.app" target="_blank" rel="noopener noreferrer">al-islam-md.netlify.app</a>
