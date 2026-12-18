@@ -31,6 +31,7 @@ import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
 import { ImanPadLink } from "@/components/ImanPadLink";
 import { DonateCard } from "@/components/DonateCard";
 import { SalahTimings } from "@/components/SalahTimings";
+import { NotificationBell, NotificationSettingsCard } from "@/components/NotificationBell";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -324,6 +325,7 @@ function Index() {
           <span className="rounded-full border border-primary/50 px-2.5 py-1 text-[11px] font-bold text-primary">Everything Free</span>
           <button onClick={() => setTab("settings")} className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">👤 My Profile</button>
           <button onClick={() => setTourReplay((n) => n + 1)} className="rounded-full border border-primary/50 px-3 py-1 text-[11px] font-bold text-primary">🧭 Tour</button>
+          <NotificationBell />
         </div>
       </header>
 
@@ -405,6 +407,7 @@ function Index() {
           <InstallAppCard />
           <ProfilePanel user={user} onGoSettings={() => setTab("settings")} />
           <div data-tour="notifications"><BackgroundCenter onEnable={enable} /></div>
+          <NotificationSettingsCard />
           <Button variant="outline" className="justify-start gap-2" onClick={() => setTourReplay((n) => n + 1)}><BookOpen size={18} /> Replay tour 🧭</Button>
           <Button variant="outline" className="justify-start gap-2" onClick={() => { const d = { title: "ImanFitness", text: "Prayer times, Athan & Quran — ImanFitness", url: "https://islam-app-md.lovable.app" }; if (navigator.share) void navigator.share(d).catch(() => {}); else void navigator.clipboard.writeText(d.url); }}>Share ImanFitness with friends</Button>
           <div className="grid grid-cols-4 gap-2">
