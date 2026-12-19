@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bell, X } from "lucide-react";
-import { showAppNotification } from "@/lib/notifications";
+import { androidBridge, nativeNotificationsEnabled, showAppNotification } from "@/lib/notifications";
 
 export type InAppNotification = { id: number; title: string; body: string; at: string; read: boolean };
 const KEY = "imanfitness-inapp-notifications";
@@ -16,6 +16,16 @@ export function addInAppNotification(title: string, body: string) {
   return list;
 }
 export async function enableNotifications(): Promise<string> {
+  const bridge = androidBridge();
+  if (bridge) {
+    if (nativeNotificationsEnabled()) {
+      addInAppNotification("Notifications enabled", "Athan and reminder alerts are on for this device.");
+      await showAppNotification("ImanFitness notifications enabled", "Athan and reminder alerts are on for this device.", "imanfitness-enabled");
+      return "Notifications enabled on this device.";
+    }
+    try { bridge.requestNotificationPermission?.(); } catch { /* ignore */ }
+    return "Allow notifications in the Android prompt, then tap Enable Notifications again. If no prompt appears: Settings → Apps → ImanFitness → Notifications → Allow.";
+  }
   if (!("Notification" in window)) return "This browser does not support notifications.";
   const permission = await Notification.requestPermission();
   if ("serviceWorker" in navigator) {

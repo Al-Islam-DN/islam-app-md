@@ -9,6 +9,7 @@ import { buildPrayerPush, type PushPreferences } from '@/lib/push-schedule';
 import { supabase } from '@/integrations/supabase/client';
 import type { DayData } from '@/lib/athan';
 import { NotificationDisclaimer } from './NotificationDisclaimer';
+import { androidBridge, showAppNotification } from '@/lib/notifications';
 const messages = {
   'not-configured': 'Firebase browser settings are missing. Update the Firebase connection and select Include web push.',
   'unsupported': 'This browser does not support push notifications. On iPhone, use the installed home-screen app.',
@@ -47,6 +48,13 @@ export function PushCenter({ userId, days, preferences, visible }: { userId: str
     return () => { active = false; clearTimeout(timeout); };
   }, [deviceId, userId, days, scheduleKey, disabled, sync]);
   const enable = async () => {
+    const bridge = androidBridge();
+    if (bridge) {
+      try { bridge.requestNotificationPermission?.(); } catch { /* ignore */ }
+      const shown = await showAppNotification('ImanFitness notifications enabled', 'Athan and reminder alerts are on for this device.');
+      setMessage(shown ? 'Notifications on. Check your device notifications.' : 'Allow notifications in the Android prompt, then tap Turn on Notifications again.');
+      return;
+    }
     setBusy(true); setMessage('');
     try {
       const result = await enableFirebasePush();

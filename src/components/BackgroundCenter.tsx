@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { showAppNotification } from "@/lib/notifications";
+import { androidBridge, nativeNotificationsEnabled, showAppNotification } from "@/lib/notifications";
 import { NotificationDisclaimer } from "./NotificationDisclaimer";
 
 type Perm = "granted" | "denied" | "default" | "unsupported";
-const perm = (): Perm => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
+const perm = (): Perm => { const n = nativeNotificationsEnabled(); if (n !== null) return n ? "granted" : "default"; return typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"; };
 
 export function BackgroundCenter({ onEnable }: { onEnable: () => Promise<void> }) {
   const [p, setP] = useState<Perm>("default");
@@ -14,6 +14,8 @@ export function BackgroundCenter({ onEnable }: { onEnable: () => Promise<void> }
   useEffect(() => { setP(perm()); void navigator.storage?.persisted?.().then(setStored); }, []);
 
   const askNotif = async () => {
+    const bridge = androidBridge();
+    if (bridge) { try { bridge.requestNotificationPermission?.(); } catch { /* ignore */ } setTimeout(() => setP(perm()), 600); setMsg("Allow notifications in the Android prompt."); return; }
     if (window.top !== window.self) { setMsg("Open ImanFitness in its own tab to allow notifications."); return; }
     try { await onEnable(); setP(perm()); }
     catch { setMsg("Could not enable sound and notifications. Please try again."); }

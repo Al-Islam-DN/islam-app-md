@@ -1,6 +1,22 @@
-// Shows system notifications through the service worker when available (required on Android),
-// falling back to the page Notification API. Never throws.
+// Native Android bridge (WebView has no Notification API) + web service worker fallback.
+export type AndroidBridge = {
+  getPlatform?: () => string;
+  areNotificationsEnabled?: () => boolean;
+  requestNotificationPermission?: () => void;
+  showNotification?: (title: string, body: string) => boolean;
+};
+export function androidBridge(): AndroidBridge | null {
+  if (typeof window === "undefined") return null;
+  const b = (window as unknown as { ImanFitnessAndroid?: AndroidBridge }).ImanFitnessAndroid;
+  return b && typeof b.showNotification === "function" ? b : null;
+}
+export function nativeNotificationsEnabled(): boolean | null {
+  const b = androidBridge(); if (!b) return null;
+  try { return !!b.areNotificationsEnabled?.(); } catch { return false; }
+}
 export async function showAppNotification(title: string, body: string, tag?: string) {
+  const b = androidBridge();
+  if (b) { try { return !!b.showNotification?.(title, body); } catch { return false; } }
   if (typeof window === "undefined" || !("Notification" in window)) return false;
   if (Notification.permission !== "granted") return false;
   const opts: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
