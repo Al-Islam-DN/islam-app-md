@@ -29,10 +29,10 @@ export const PLANS = [
     year: "$115/yr",
     monthNote: "per masjid",
     yearNote: "$9.58/mo · save 20%",
-    bestFor: "Growing masjids needing TV displays",
+    bestFor: "Growing masjids",
     perks: [
       "Everything in Community Free",
-      "Full TV signage mode",
+      "ImanPad Signage is now a separate app",
       "Custom masjid logo & colors",
       "Multi-screen announcements",
       "Monthly prayer timetable",
@@ -50,7 +50,6 @@ export const PLANS = [
       "Everything in Masjid Pro",
       "Push notifications to your congregation",
       "Stripe donation forms (0% platform fee)",
-      "ImanPad kiosk mode (Official Mode)",
     ],
   },
 ] as const;
@@ -63,9 +62,9 @@ export const tierName = (tier: Tier) =>
 export const parseTier = (value: unknown): Tier =>
   value === "basic" || value === "nitro" ? value : "free";
 
-/** Masjid Pro or higher (TV signage, branding, timetable). */
+/** Masjid Pro or higher (branding, timetable). */
 export const hasPro = (tier: Tier) => tier === "basic" || tier === "nitro";
-/** Masjid Plus only (congregation push, donation forms, ImanPad kiosk). */
+/** Masjid Plus only (congregation push, donation forms). */
 export const hasPlus = (tier: Tier) => tier === "nitro";
 // Back-compat aliases for older imports.
 export const hasBasic = hasPro;

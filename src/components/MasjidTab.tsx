@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { CalendarDays, MapPin, Plus, Search, X, MonitorPlay, PlayCircle, Mail, Phone, Star, Navigation, HeartHandshake, Share2 } from "lucide-react";
+import { CalendarDays, MapPin, Plus, Search, X, ExternalLink, PlayCircle, Mail, Phone, Star, Navigation, HeartHandshake, Share2 } from "lucide-react";
 import { DemoMasjid } from "@/components/DemoMasjid";
-import { DisplaySlides } from "@/components/DisplaySlides";
-import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
 import { Locked } from "@/components/PremiumCard";
 import { hasPlus, hasPro, type Tier } from "@/lib/plans";
 
@@ -66,17 +64,9 @@ export function getLocalMasjid(): Masjid | null {
   return mine.find((m) => m.id === id) ?? null;
 }
 
-export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade, onEnableDisplayMode }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean; tier?: Tier; onUpgrade?: () => void; onEnableDisplayMode?: () => void }) {
+export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade }: { onSetLocal?: (m: Masjid | null) => void; canAdd?: boolean; tier?: Tier; onUpgrade?: () => void }) {
   const pro = hasPro(tier);
   const plus = hasPlus(tier);
-  // Display only shows when ImanPad/Clock Mode is enabled on this device,
-  // in addition to full TV signage being Masjid Pro.
-  const displayModeEnabled = isImanPadClockModeEnabled();
-  const openDisplay = (m: Masjid) => {
-    if (!pro) { onUpgrade?.(); return; }
-    if (!displayModeEnabled) { onEnableDisplayMode?.(); return; }
-    setDisplayMode(m);
-  };
   const [query, setQuery] = useState("");
   const [mine, setMine] = useState<Masjid[]>([]);
   const [choice, setChoice] = useState<string | null>(null);
@@ -106,7 +96,6 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
   const [nearbyMsg, setNearbyMsg] = useState("");
   const [favoriteId, setFavoriteId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Masjid | null>(null);
-  const [displayMode, setDisplayMode] = useState<Masjid | null>(null);
   const [ownedIds, setOwnedIds] = useState<string[]>([]);
   const [err, setErr] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
@@ -395,7 +384,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button onClick={() => setDetail(m)} className="rounded-xl border border-primary/50 py-2.5 text-sm font-semibold text-primary hover:bg-accent">View Masjid</button>
-              <button onClick={() => openDisplay(m)} className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><MonitorPlay size={16} /> {!pro ? "🔒 Display Mode · Pro" : displayModeEnabled ? "Display Mode" : "Enable ImanPad/Clock Mode for Display"}</button>
+              <a href="https://imanpad-signage.vercel.app" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><ExternalLink size={16} /> ImanPad Signage — separate app</a>
             </div>
             {m.events.length > 0 && (
               <ul className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
@@ -564,7 +553,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
                 Create Masjid — Free
               </button>
               <p className="text-center text-[11px] text-muted-foreground">
-                Basic listing is free forever. TV signage, logo/colors and timetable are Masjid Pro; donation forms and congregation push are Masjid Plus. Saved on this device; sign in and it is sent to ImanFitness staff for approval.
+                Basic listing is free forever. Logo/colors and timetable are Masjid Pro; donation forms and congregation push are Masjid Plus. ImanPad Signage is now a separate app. Saved on this device; sign in and it is sent to ImanFitness staff for approval.
               </p>
             </div>
           </div>
@@ -628,35 +617,13 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
               </div>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 <button onClick={() => { pick(detail); }} className="rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Set as Local Masjid</button>
-                <button onClick={() => openDisplay(detail)} className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><MonitorPlay size={18} /> {!pro ? "🔒 TV Display Mode · Masjid Pro" : displayModeEnabled ? "TV Display Mode" : "Enable ImanPad/Clock Mode for Display"}</button>
+                <a href="https://imanpad-signage.vercel.app" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><ExternalLink size={18} /> ImanPad Signage — separate app</a>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {displayMode && (
-        <div className="fixed inset-0 z-[60] overflow-hidden bg-background" role="dialog" aria-label={`${displayMode.name} display`}>
-          {displayMode.imageUrl && <img src={displayMode.imageUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />}
-          <DisplaySlides masjid={displayMode} onClose={() => setDisplayMode(null)} main={(
-          <div className="relative flex w-full flex-col items-center justify-center gap-6 text-center">
-          <p className="text-6xl">🕌</p>
-          <h3 className="font-display text-5xl text-primary sm:text-7xl">{displayMode.name}</h3>
-          <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">{displayMode.address || displayMode.area} · Iqamah</p>
-          <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-5">
-            {Object.entries(displayMode.iqamah).map(([pname, tme]) => (
-              <div key={pname} className="rounded-3xl border bg-card/90 p-5">
-                <p className="text-sm uppercase tracking-widest text-muted-foreground">{pname}</p>
-                <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-primary sm:text-5xl">{tme}</p>
-              </div>
-            ))}
-          </div>
-          {displayMode.events[0] && <p className="max-w-2xl text-lg text-muted-foreground">📢 {displayMode.events[0].title} · {displayMode.events[0].when}</p>}
-          <p className="text-xs tracking-[0.25em] text-primary">IMANFITNESS · MADE BY AL-ISLAM MD</p>
-          </div>
-          )} />
-        </div>
-      )}
     </div>
   );
 }

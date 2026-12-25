@@ -20,7 +20,7 @@ export function InviteCenter({ familyCode, familyName, streak }: {
           ? `Assalamu alaikum! Join our family circle${familyName ? ` "${familyName}"` : ""} on ImanFitness — we track prayers, habits and dhikr together, all free. Open ${link} and join with code ${familyCode}.`
           : `Assalamu alaikum! Join me on ImanFitness — prayer tracker, habits, dhikr and family circle, all free: ${link}`;
       case "masjid":
-        return `Assalamu alaikum! Add your masjid to ImanFitness free — iqamah times, announcements, TV display mode and a masjid badge for your team: ${link}`;
+        return `Assalamu alaikum! Add your masjid to ImanFitness free — iqamah times, announcements and a masjid badge for your team: ${link}`;
       case "challenge":
         return `Assalamu alaikum! Tracker challenge: keep a prayer streak with me on ImanFitness${streak ? ` (I'm on ${streak} days)` : ""} — prayers, habits, dhikr, golden days, all free: ${link}`;
       case "tester":

@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { Monitor, ScrollText, HandHeart, Sparkles, ChevronLeft, CheckCircle2, CalendarDays, BookOpenCheck, ListChecks, Bookmark, ChartNoAxesCombined, Timer, Calculator } from "lucide-react";
+import { ScrollText, HandHeart, Sparkles, ChevronLeft, CheckCircle2, CalendarDays, BookOpenCheck, ListChecks, Bookmark, ChartNoAxesCombined, Timer, Calculator } from "lucide-react";
 import { ZakatCalculator } from "@/components/ZakatCalculator";
 import { SalahTracker, HijriCalendar, HabitTrackers } from "@/components/TrackerCalendar";
 import { DUAS, HADITHS, NAMES, STUDY_TIPS } from "@/lib/content";
 import { Button } from "@/components/ui/button";
 import { WeeklyProgress } from "@/components/WeeklyProgress";
-import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
+import { ImanPadSignageCard } from "@/components/ImanPadSignageCard";
 import { StudyTimer } from "@/components/StudyTimer";
 
 type Sec = "menu" | "hadith" | "duas" | "names" | "tracker" | "calendar" | "habits" | "study" | "weekly" | "saved" | "timer" | "zakat";
 
-export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
+export function MoreTab() {
   const [sec, setSec] = useState<Sec>("menu");
   const [saved, setSaved] = useState<string[]>([]);
   useEffect(() => {
@@ -32,8 +32,8 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
           <p className="mt-2 text-sm">{daily?.en}</p>
           <p className="mt-2 text-xs text-muted-foreground">{daily?.ref}</p>
         </section>
+        <ImanPadSignageCard />
         {([
-          ["display", "Athan Display", "Full-screen clock & prayer board", Monitor],
           ["tracker", "Salah Tracker", "Log your 5 daily prayers & streak", CheckCircle2],
           ["habits", "Daily Trackers", "Quran, dhikr, study, water, fasting", ListChecks],
           ["weekly", "Weekly Progress", "Salah, Quran, dhikr, study & fasting", ChartNoAxesCombined],
@@ -45,11 +45,8 @@ export function MoreTab({ onDisplay }: { onDisplay: () => void }) {
           ["hadith", "Hadiths", `${HADITHS.length} authentic narrations`, ScrollText],
           ["duas", "Duas", `${DUAS.length} daily supplications`, HandHeart],
           ["names", "Names of Allah", "Beautiful names & meanings", Sparkles],
-        ] as const)
-          // Display only shows when ImanPad/Clock Mode is enabled.
-          .filter(([id]) => id !== "display" || isImanPadClockModeEnabled())
-          .map(([id, t, s, Icon]) => (
-          <Button variant="outline" key={id} onClick={() => (id === "display" ? onDisplay() : setSec(id))}
+        ] as const).map(([id, t, s, Icon]) => (
+          <Button variant="outline" key={id} onClick={() => setSec(id)}
             className="h-auto justify-start gap-4 whitespace-normal rounded-lg bg-card p-4 text-left hover:border-primary">
             <Icon className="shrink-0 text-primary" />
             <span><span className="block font-display text-xl">{t}</span><span className="block text-xs text-muted-foreground">{s}</span></span>

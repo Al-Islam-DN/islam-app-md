@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 type Reminder = { mins: number; msg: string };
-import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark, PlayCircle, ListChecks, Tablet, Tag } from "lucide-react";
+import { BookOpen, Clock, Settings, Bell, RotateCcw, AlarmClock, Plus, Trash2, LayoutGrid, X, Minus, Landmark, PlayCircle, ListChecks, Tag } from "lucide-react";
 import {
   MUAZZINS, PRAYERS, SHORT_ATHAN_SECONDS, applyOffsets, loadMonth, nextPrayer, playBeeps,
   type Alarm, type AthanLength, type DayData, type MuazzinId, type Prayer,
@@ -11,7 +11,6 @@ import { MoreTab } from "@/components/MoreTab";
 import { MasjidTab, getLocalMasjid, type Masjid } from "@/components/MasjidTab";
 import { Splash } from "@/components/Splash";
 import { PremiumCard, PricingPlans } from "@/components/PremiumCard";
-import { hasPlus } from "@/lib/plans";
 import { MasjidBadge } from "@/components/MasjidBadge";
 import { ProfilePanel } from "@/components/ProfilePanel";
 import { useTier } from "@/hooks/use-tier";
@@ -26,10 +25,7 @@ import { VideosTab } from "@/components/VideosTab";
 import { MasjidalFeatures } from "@/components/MasjidalFeatures";
 import { TrackerTab } from "@/components/TrackerTab";
 import { InstallAppCard, InstallBanner } from "@/components/InstallApp";
-import { BigDisplayCenter, BigDisplayEntry } from "@/components/BigDisplayCenter";
-import { isImanPadClockModeEnabled } from "@/lib/imanpad-mode";
-import { ImanPadLink } from "@/components/ImanPadLink";
-import { DonateCard } from "@/components/DonateCard";
+import { ImanPadSignageCard } from "@/components/ImanPadSignageCard";
 import { SalahTimings } from "@/components/SalahTimings";
 import { NotificationBell, NotificationSettingsCard } from "@/components/NotificationBell";
 import { DisclaimerButton } from "@/components/DisclaimerButton";
@@ -54,8 +50,8 @@ const fmt = (ms: number) => {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-type Tab = "prayer" | "tracker" | "quran" | "masjid" | "imanpad" | "pricing" | "videos" | "alarms" | "more" | "settings";
-const NAV = [["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["imanpad", "ImanPad", Tablet], ["pricing", "Pricing", Tag], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const;
+type Tab = "prayer" | "tracker" | "quran" | "masjid" | "pricing" | "videos" | "alarms" | "more" | "settings";
+const NAV = [["prayer", "Prayer", Clock], ["tracker", "Tracker", ListChecks], ["quran", "Quran", BookOpen], ["masjid", "Masjid", Landmark], ["pricing", "Pricing", Tag], ["videos", "Videos", PlayCircle], ["alarms", "Alarms", AlarmClock], ["more", "More", LayoutGrid], ["settings", "Settings", Settings]] as const;
 
 
 function Index() {
@@ -79,19 +75,11 @@ function Index() {
   const [prayerOn, setPrayerOn] = useState<Partial<Record<Prayer, boolean>>>({});
   const [volume, setVolume] = useState(1);
   const [beepsOn, setBeepsOn] = useState(true);
-  const [display, setDisplay] = useState(false);
-  // Display only shows when ImanPad/Clock Mode is enabled on this device;
-  // otherwise send the user to the ImanPad tab to turn it on.
-  const openDisplay = () => { if (isImanPadClockModeEnabled()) setDisplay(true); else setTab("imanpad"); };
   const [localMasjid, setLocalMasjid] = useState<Masjid | null>(null);
   const [calcMethod, setCalcMethod] = useState(5);
   const [asrSchool, setAsrSchool] = useState(0);
   const coordsRef = useRef<{ lat: number; lng: number } | null>(null);
   const { user, tier, refresh: refreshTier } = useTier();
-  useEffect(() => {
-    // ImanPad kiosk (Official Mode) is a Masjid Plus feature.
-    try { if (hasPlus(tier) && localStorage.getItem("officialImanPad") === "on") setDisplay(true); } catch { /* ignore */ }
-  }, [tier]);
   const [reminders, setReminders] = useState<Partial<Record<Prayer, Reminder>>>({});
   const [inviteMsg, setInviteMsg] = useState("");
   useEffect(() => {
@@ -104,7 +92,7 @@ function Index() {
         setInviteMsg(`Family invite: code ${family.toUpperCase()} is ready in Tracker → Family circle. Sign in, then tap Join.`);
         setTab("tracker");
       } else if (invite === "masjid") {
-        setInviteMsg("Masjid invite: create your masjid free below — iqamah and announcements free, TV display with Masjid Pro.");
+        setInviteMsg("Masjid invite: create your masjid free below — iqamah and announcements free. ImanPad Signage is now a separate app.");
         setTab("masjid");
       } else if (invite === "challenge" || invite === "family") {
         setInviteMsg("Tracker challenge invite: check off today's prayers and start your streak — all free.");
@@ -318,7 +306,7 @@ function Index() {
         <img src={logoAsset.url} alt="ImanFitness logo" className="h-16 w-16 rounded-2xl object-cover shadow-md shadow-primary/20" />
         <p className="font-display text-4xl text-primary">ImanFitness (إيمان)</p>
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {{ prayer: "Prayer Times", tracker: "Iman Tracker", quran: "Quran Player", masjid: "Masjid Connect", imanpad: "ImanPad · Pair · Official Mode · Buy", pricing: "Masjid Pricing", videos: "Videos", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
+          {{ prayer: "Prayer Times", tracker: "Iman Tracker", quran: "Quran Player", masjid: "Masjid Connect", pricing: "Masjid Pricing", videos: "Videos", alarms: "Alarms", more: "Hadith & Duas", settings: "Settings" }[tab]}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {user && <span className="text-sm font-semibold">{user.user_metadata?.full_name || user.email}</span>}
@@ -346,6 +334,7 @@ function Index() {
             <span className="block font-display text-lg text-primary">🕌 Create Your Masjid — Free</span>
             <span className="block text-xs text-muted-foreground">Everything is free: masjid adding, Quran recitations powered by Al-Quran Al Ghani, Mic Mode, notifications & more.</span>
           </button>
+          <ImanPadSignageCard />
           <div className="text-center text-sm">
             <p>{now?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <p className="font-display text-lg text-primary">{today?.hijri ?? "…"}</p>
@@ -518,17 +507,9 @@ function Index() {
 
       {tab === "tracker" && <TrackerTab userId={user?.id} userName={user?.user_metadata?.full_name || user?.email} />}
       {tab === "videos" && <VideosTab />}
-      {tab === "more" && (<div className="flex flex-col gap-5"><MoreTab onDisplay={openDisplay} /></div>)}
-      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd tier={tier} onUpgrade={() => setTab("pricing")} onEnableDisplayMode={() => setTab("imanpad")} />}
-      {tab === "pricing" && <PricingPlans user={user} tier={tier} refresh={refreshTier} />}
-      {tab === "imanpad" && (
-        <div className="flex flex-col gap-5">
-          <BigDisplayEntry onOpen={openDisplay} />
-          <ImanPadLink onOpenDisplay={openDisplay} tier={tier} onUpgrade={() => setTab("pricing")} />
-          <DonateCard />
-        </div>
-      )}
-
+      {tab === "more" && (<div className="flex flex-col gap-5"><MoreTab /></div>)}
+      {tab === "masjid" && <MasjidTab onSetLocal={setLocalMasjid} canAdd tier={tier} onUpgrade={() => setTab("pricing")} />}
+      {tab === "pricing" && (<div className="flex flex-col gap-5"><ImanPadSignageCard /><PricingPlans user={user} tier={tier} refresh={refreshTier} /></div>)}
 
       {tab === "alarms" && (
         <div className="flex flex-col gap-5">
@@ -614,10 +595,6 @@ function Index() {
           ))}
         </div>
       </nav>
-
-      {display && isImanPadClockModeEnabled() && (
-        <BigDisplayCenter times={times} nextName={next?.name} countdown={next ? fmt(remaining) : "--:--:--"} now={now} hijri={today?.hijri} place={place} localMasjid={localMasjid} onClose={() => setDisplay(false)} />
-      )}
 
 
       {playing && (
