@@ -80,11 +80,14 @@ export function ImanPadSignageCard() {
           emailHash = [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
         }
       } catch { /* guest: Wi-Fi detection still works */ }
-      try {
-        const res = await fetch(`${PAIR_API_URL}?discover=1${emailHash ? `&emailHash=${emailHash}` : ""}`);
-        const j = await res.json();
-        if (!stop && Array.isArray(j.pads) && j.pads.length) setFound(j.pads);
-      } catch { /* offline */ }
+      for (let i = 0; i < 6 && !stop; i++) {
+        try {
+          const res = await fetch(`${PAIR_API_URL}?discover=1${emailHash ? `&emailHash=${emailHash}` : ""}`);
+          const j = await res.json();
+          if (Array.isArray(j.pads) && j.pads.length) { if (!stop) setFound(j.pads); break; }
+        } catch { /* offline */ }
+        await new Promise((r) => setTimeout(r, 8000));
+      }
     })();
     return () => { stop = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
