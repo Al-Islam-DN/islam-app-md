@@ -17,7 +17,7 @@ import { useTier } from "@/hooks/use-tier";
 import logoAsset from "@/assets/imanfitness-logo.png.asset.json";
 import { AppTour } from "@/components/AppTour";
 import { BackgroundCenter } from "@/components/BackgroundCenter";
-import { showAppNotification } from "@/lib/notifications";
+import { androidBridge, scheduleNativeAlerts, showAppNotification, type ScheduledAlert } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 import { PushCenter } from "@/components/PushCenter";
 import { ContactCard } from "@/components/ContactCard";
@@ -251,10 +251,45 @@ function Index() {
     }
   });
 
+  // Native Android: schedule the next days of prayer + alarm alerts with
+  // AlarmManager so they arrive even when the app is fully closed.
+  // (Before this, alerts only fired from timers while the app stayed open.)
+  useEffect(() => {
+    if (!androidBridge() || !prayerMonth.length) return;
+    const alerts: ScheduledAlert[] = [];
+    const startDay = new Date().getDate() - 1;
+    for (let d = startDay; d < Math.min(prayerMonth.length, startDay + 7); d++) {
+      const day = prayerMonth[d]; if (!day) continue;
+      const t = applyOffsets(day.timings, offsets);
+      for (const name of PRAYERS) {
+        if (prayerOn[name] === false) continue;
+        const [h, m] = t[name].split(":").map(Number);
+        const at = new Date(); at.setDate(d + 1); at.setHours(h ?? 0, m ?? 0, 0, 0);
+        if (at.getTime() > Date.now() + 30000)
+          alerts.push({ id: 1000 + d * 10 + PRAYERS.indexOf(name), at: at.getTime(), title: `Time for ${name}`, body: "It's time to pray. Open ImanFitness for the Athan." });
+        const r = reminders[name];
+        if (r && r.mins > 0) {
+          const rat = at.getTime() - r.mins * 60000;
+          if (rat > Date.now() + 30000)
+            alerts.push({ id: 2000 + d * 10 + PRAYERS.indexOf(name), at: rat, title: `${name} in ${r.mins} minutes`, body: r.msg || `Get ready for ${name}.` });
+        }
+      }
+    }
+    alarms.filter((a) => a.on).forEach((a, i) => {
+      const [h, m] = a.time.split(":").map(Number);
+      const at = new Date(); at.setHours(h ?? 0, m ?? 0, 0, 0);
+      if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
+      alerts.push({ id: 3000 + i, at: at.getTime(), title: a.label || `Alarm ${a.time}`, body: "ImanFitness alarm" });
+    });
+    if (alerts.length) scheduleNativeAlerts(alerts);
+  }, [prayerMonth, offsets, prayerOn, reminders, alarms, enabled]);
+
   const enable = async () => {
     ctxRef.current ??= new AudioContext();
     await ctxRef.current.resume();
-    if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+    const bridge = androidBridge();
+    if (bridge) { try { bridge.requestNotificationPermission?.(); bridge.requestExactAlarm?.(); } catch { /* ignore */ } }
+    else if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
     localStorage.setItem("alertsAllowed", "1");
     setEnabled(true);
   };

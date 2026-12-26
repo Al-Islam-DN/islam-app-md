@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { CheckCircle2, ExternalLink, Link2, MonitorPlay } from "lucide-react";
+import { CheckCircle2, ExternalLink, Link2, MonitorPlay, Radar } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 type PairedPad = { code: string; name: string; pairedAt: string };
 
@@ -39,6 +40,55 @@ export function ImanPadSignageCard() {
   const [name, setName] = useState("");
   const [pairing, setPairing] = useState(false);
   const [message, setMessage] = useState("");
+  const [found, setFound] = useState<{ code: string; name: string }[]>([]);
+
+  const claimCode = async (digits: string, padName: string) => {
+    const pad: PairedPad = { code: digits, name: padName || "My ImanPad", pairedAt: new Date().toISOString() };
+    let confirmed = false;
+    try {
+      const res = await fetch(PAIR_API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "claim", code: digits }) });
+      confirmed = res.ok;
+      if (confirmed) {
+        // Push this device's announcements/name to the pad (kiosk sync).
+        let announcements: string[] = [];
+        try { announcements = JSON.parse(localStorage.getItem("imanpadAnnouncements") || "[]"); } catch { /* ignore */ }
+        void fetch(PAIR_API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "config", code: digits, config: { name: pad.name, announcements } }) }).catch(() => {});
+      }
+    } catch { /* saved locally below, message says so */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pad)); } catch { /* ignore */ }
+    setPaired(pad); setFound([]); notifyChanged();
+    setMessage(confirmed ? `Paired ✓ ${pad.name} is paired with this device.`
+      : `Saved on this device: ${pad.name}. The pad backend did not confirm yet — open the pad and it will sync.`);
+  };
+
+  // Auto-detect: QR scan (?pair=CODE) claims instantly; same Wi-Fi /
+  // same account pads are found with no typing at all.
+  useEffect(() => {
+    if (loadPaired()) return;
+    const q = new URLSearchParams(window.location.search).get("pair");
+    if (q && /^\d{6}$/.test(q)) { void claimCode(q, "My ImanPad"); return; }
+    let stop = false;
+    (async () => {
+      let emailHash = "";
+      try {
+        const { data } = await supabase.auth.getUser();
+        const email = data.user?.email?.trim().toLowerCase();
+        if (email) {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("imanpad:" + email));
+          emailHash = [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
+        }
+      } catch { /* guest: Wi-Fi detection still works */ }
+      try {
+        const res = await fetch(`${PAIR_API_URL}?discover=1${emailHash ? `&emailHash=${emailHash}` : ""}`);
+        const j = await res.json();
+        if (!stop && Array.isArray(j.pads) && j.pads.length) setFound(j.pads);
+      } catch { /* offline */ }
+    })();
+    return () => { stop = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     setPaired(loadPaired());
@@ -181,6 +231,18 @@ export function ImanPadSignageCard() {
         </div>
       ) : (
         <div className="mt-4">
+          {found.length > 0 && (
+            <div className="mb-4 rounded-xl border border-primary/50 bg-card p-4">
+              <p className="flex items-center gap-2 font-bold text-primary"><Radar size={18} /> ImanPad found nearby — no code needed</p>
+              {found.map((f) => (
+                <button key={f.code} type="button" onClick={() => void claimCode(f.code, f.name)}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">
+                  <Link2 size={16} /> Pair {f.name} automatically
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mb-2 text-sm text-muted-foreground">Scan the QR on the pad, or open this page on the same Wi-Fi and we find the pad for you. Code below is only a backup.</p>
           <label htmlFor={codeId} className="block text-sm font-medium">
             6-digit code from the pad
           </label>

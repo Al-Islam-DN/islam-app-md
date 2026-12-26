@@ -4,6 +4,8 @@ export type AndroidBridge = {
   areNotificationsEnabled?: () => boolean;
   requestNotificationPermission?: () => void;
   showNotification?: (title: string, body: string) => boolean;
+  scheduleNotifications?: (json: string) => boolean;
+  requestExactAlarm?: () => void;
 };
 export function androidBridge(): AndroidBridge | null {
   if (typeof window === "undefined") return null;
@@ -32,4 +34,13 @@ export async function showAppNotification(title: string, body: string, tag?: str
     }
   } catch { /* fall through */ }
   try { new Notification(title, opts); return true; } catch { return false; }
+}
+
+export type ScheduledAlert = { id: number; at: number; title: string; body: string };
+/** Hand future Athan/alarm alerts to Android AlarmManager so they fire
+ *  even when the app is closed. No-op in a normal browser. */
+export function scheduleNativeAlerts(alerts: ScheduledAlert[]): boolean {
+  const b = androidBridge();
+  if (!b?.scheduleNotifications) return false;
+  try { return !!b.scheduleNotifications(JSON.stringify(alerts.slice(0, 80))); } catch { return false; }
 }
