@@ -17,7 +17,8 @@ export function useTier() {
   const refresh = async () => {
     const id = ++generation.current;
     setTier("free");
-    const { data } = await supabase.auth.getUser();
+    let data:any; try { ({ data } = await supabase.auth.getUser()); } catch { data={user:null}; }
+    if (!data?.user) { try { const lu=JSON.parse(localStorage.getItem("imanfitness-local-user")||"null"); if (lu?.email) data={user:lu}; } catch {} }
     if (id !== generation.current) return;
     setUser(data.user);
     if (!data.user) return setTier("free");

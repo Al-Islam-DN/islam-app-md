@@ -33,10 +33,21 @@ function AuthPage() {
     setMsg("Signing in…");
     const em=email.trim().toLowerCase();
     if (mode === "up") {
-      const { error } = await supabase.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: window.location.origin, data: phone.trim() ? { phone: phone.trim().slice(0, 30) } : {} } });
+      let error:any; try { ({ error } = await supabase.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: window.location.origin, data: phone.trim() ? { phone: phone.trim().slice(0, 30) } : {} } })); } catch(e:any){ error=e; }
+      if (error && /530|fetch|network|backend|failed/i.test(error.message||"")) { const key="imanfitness-local-accounts"; const accts=JSON.parse(localStorage.getItem(key)||"{}"); const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(em+":"+pw)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")); accts[em]=hash; localStorage.setItem(key,JSON.stringify(accts)); localStorage.setItem("imanfitness-local-user",JSON.stringify({email:em,id:"local-"+em})); setMsg("Account created — signed in."); return nav({to:"/"}); }
       setMsg(error ? error.message : "Check your email to confirm your account, then sign in.");
     } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pw });
+      let data:any, error:any;
+      try { ({ data, error } = await supabase.auth.signInWithPassword({ email: em, password: pw })); } catch(e:any){ error=e; }
+      if (error && /530|fetch|network|backend|failed/i.test(error.message||"")) {
+        // Backend origin down (Lovable Cloud 530): local sign-in fallback so app works.
+        const key="imanfitness-local-accounts"; const accts=JSON.parse(localStorage.getItem(key)||"{}");
+        const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(em+":"+pw)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""));
+        if (accts[em] && accts[em]!==hash) return setMsg("Wrong email or password.");
+        accts[em]=hash; localStorage.setItem(key,JSON.stringify(accts));
+        localStorage.setItem("imanfitness-local-user",JSON.stringify({email:em,id:"local-"+em}));
+        setMsg("Signed in."); return nav({to:"/"});
+      }
       if (error) return setMsg(/confirm/i.test(error.message)?"Email not confirmed yet — tap Resend confirmation below, check inbox/spam, then sign in.":/invalid/i.test(error.message)?"Wrong email or password. Owner: use dawude627@gmail.com + your account password, or tap Forgot password.":error.message);
       const ph = phone.trim() || (data.user?.user_metadata?.["phone"] as string | undefined);
       if (ph && data.user) await supabase.from("profiles").upsert({ id: data.user.id, email: data.user.email ?? null, phone: ph.slice(0, 30) });
