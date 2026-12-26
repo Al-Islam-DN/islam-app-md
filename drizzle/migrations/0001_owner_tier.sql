@@ -1,0 +1,4 @@
+-- Owner free Plus/Premium+Community server-side
+CREATE OR REPLACE FUNCTION public.get_my_tier() RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT CASE WHEN lower(auth.jwt()->>'email')='dawude627@gmail.com' THEN 'nitro' ELSE COALESCE((SELECT 'nitro' FROM public.beta_grants WHERE lower(email)=lower(auth.jwt()->>'email') AND tier='nitro' UNION ALL SELECT 'nitro' FROM public.subscriptions WHERE user_id=auth.uid() AND tier='nitro' AND status='active' AND (current_period_end IS NULL OR current_period_end>now()) LIMIT 1),(SELECT 'basic' FROM public.beta_grants WHERE lower(email)=lower(auth.jwt()->>'email') UNION ALL SELECT 'basic' FROM public.subscriptions WHERE user_id=auth.uid() AND status='active' AND (current_period_end IS NULL OR current_period_end>now()) LIMIT 1),'free') END; $$;
+INSERT INTO public.beta_grants(email,tier) VALUES('dawude627@gmail.com','nitro') ON CONFLICT(email) DO UPDATE SET tier='nitro';

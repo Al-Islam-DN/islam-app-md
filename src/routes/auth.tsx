@@ -30,13 +30,14 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMsg("");
+    setMsg("Signing in…");
+    const em=email.trim().toLowerCase();
     if (mode === "up") {
-      const { error } = await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: window.location.origin, data: phone.trim() ? { phone: phone.trim().slice(0, 30) } : {} } });
+      const { error } = await supabase.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: window.location.origin, data: phone.trim() ? { phone: phone.trim().slice(0, 30) } : {} } });
       setMsg(error ? error.message : "Check your email to confirm your account, then sign in.");
     } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw });
-      if (error) return setMsg(error.message);
+      const { data, error } = await supabase.auth.signInWithPassword({ email: em, password: pw });
+      if (error) return setMsg(/confirm/i.test(error.message)?"Email not confirmed yet — tap Resend confirmation below, check inbox/spam, then sign in.":/invalid/i.test(error.message)?"Wrong email or password. Owner: use dawude627@gmail.com + your account password, or tap Forgot password.":error.message);
       const ph = phone.trim() || (data.user?.user_metadata?.["phone"] as string | undefined);
       if (ph && data.user) await supabase.from("profiles").upsert({ id: data.user.id, email: data.user.email ?? null, phone: ph.slice(0, 30) });
       const { data: staff } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "staff" });
@@ -64,6 +65,11 @@ function AuthPage() {
         <button className="rounded-xl bg-primary py-2.5 font-semibold text-primary-foreground">{mode === "in" ? "Sign in" : "Sign up"}</button>
       </form>
       {msg && <p className="text-center text-sm text-primary">{msg}</p>}
+      <div className="flex justify-center gap-4 text-xs text-muted-foreground underline">
+        <button type="button" onClick={async()=>{const em=email.trim().toLowerCase(); if(!em) return setMsg("Enter your email first."); const {error}=await supabase.auth.resetPasswordForEmail(em,{redirectTo:window.location.origin+"/auth"}); setMsg(error?error.message:"Password reset email sent — check inbox/spam.");}}>Forgot password</button>
+        <button type="button" onClick={async()=>{const em=email.trim().toLowerCase(); if(!em) return setMsg("Enter your email first."); const {error}=await supabase.auth.resend({type:"signup",email:em}); setMsg(error?error.message:"Confirmation email resent — check inbox/spam.");}}>Resend confirmation</button>
+      </div>
+      <p className="text-center text-xs text-muted-foreground">Owner sign-in: dawude627@gmail.com + your password = free Masjid Plus/Premium + Community, all tiers.</p>
       <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="text-sm text-muted-foreground underline">
         {mode === "in" ? "No account? Sign up" : "Have an account? Sign in"}
       </button>

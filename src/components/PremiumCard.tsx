@@ -2,7 +2,7 @@ import { useState } from "react";
 import { BadgeCheck, Check, Crown, Landmark, Lock, Mail, ShieldAlert, Sparkles } from "lucide-react";
 import type { Tier } from "@/hooks/use-tier";
 import type { User } from "@supabase/supabase-js";
-import { CHECKOUT_EMAIL, PLANS, checkoutMailto, tierName } from "@/lib/plans";
+import { CHECKOUT_EMAIL, PLANS, checkoutMailto, tierName, isOwnerEmail } from "@/lib/plans";
 
 /**
  * Masjid pricing: Community Free $0 / Masjid Pro $12/mo ($115/yr) /
@@ -21,7 +21,7 @@ export function PricingPlans({ user, tier, refresh }: { user: User | null; tier:
         Home pricing is coming later — prayer times, Quran, Athan alerts and personal notifications stay free.
       </p>
       <p className="mt-2 text-sm">
-        Your plan: <strong className="text-primary">{tierName(tier)}</strong>
+        Your plan: <strong className="text-primary">{isOwnerEmail(user?.email)?"Owner — Masjid Plus/Premium + Community (free, all tiers)":tierName(tier)}</strong>
         {user?.email ? <span className="text-muted-foreground"> · {user.email}</span> : <span className="text-muted-foreground"> · sign in with your masjid account email before checkout</span>}
         {refresh && (
           <button onClick={refresh} className="ml-2 font-semibold text-primary underline">Refresh plan</button>
@@ -105,7 +105,7 @@ export function PremiumCard({ user, tier, refresh, onOpenPricing }: { user: User
       <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><Landmark size={22} /> Masjid Plans</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Community Free $0 · Masjid Pro $12/mo ($115/yr) · Masjid Plus $29/mo ($278/yr).
-        Your plan: <strong className="text-primary">{tierName(tier)}</strong>
+        Your plan: <strong className="text-primary">{isOwnerEmail(user?.email)?"Owner — Masjid Plus/Premium + Community (free, all tiers)":tierName(tier)}</strong>
         {user?.email ? ` · ${user.email}` : ""}. Checkout is by email — no public payment link.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useRef } from "react";
-import { parseTier } from "@/lib/plans";
+import { parseTier, isOwnerEmail } from "@/lib/plans";
 export { hasBasic } from "@/lib/plans";
 export type { Tier } from "@/lib/plans";
 import type { Tier } from "@/lib/plans";
@@ -21,6 +21,7 @@ export function useTier() {
     if (id !== generation.current) return;
     setUser(data.user);
     if (!data.user) return setTier("free");
+    if (isOwnerEmail(data.user.email)) return setTier("nitro"); // Owner: free Plus/Premium + Community, all tiers
     const { data: t, error } = await supabase.rpc("get_my_tier");
     if (id === generation.current) setTier(error ? "free" : parseTier(t));
   };
@@ -33,5 +34,5 @@ export function useTier() {
   }, []);
   // Native ownership gates on-device tools only. Server endpoints still require
   // the authenticated tier RPC; never send client ownership as proof to them.
-  return { user, tier: googlePlayOwned ? "nitro" as const : tier, refresh };
+  return { user, tier: googlePlayOwned || isOwnerEmail(user?.email) ? "nitro" as const : tier, isOwner: isOwnerEmail(user?.email), refresh };
 }

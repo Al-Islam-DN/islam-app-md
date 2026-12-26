@@ -4,6 +4,8 @@
 export type Tier = "free" | "basic" | "nitro";
 
 export const CHECKOUT_EMAIL = "dawude627@gmail.com";
+export const OWNER_EMAIL = "dawude627@gmail.com";
+export const isOwnerEmail=(e?:string|null)=> (e??"").trim().toLowerCase()===OWNER_EMAIL;
 
 export const PLANS = [
   {
