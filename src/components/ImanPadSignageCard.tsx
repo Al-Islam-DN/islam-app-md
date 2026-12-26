@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { CheckCircle2, ExternalLink, Link2, MonitorPlay, Radar } from "lucide-react";
+import { Building2, CheckCircle2, ExternalLink, Home, Link2, Mail, MonitorPlay, Phone, Radar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type PairedPad = { code: string; name: string; pairedAt: string };
@@ -294,6 +294,80 @@ export function ImanPadSignageCard() {
       >
         Open ImanPad Signage <ExternalLink size={16} />
       </a>
+
+      <div className="mt-5 rounded-xl border border-primary/40 bg-card p-4">
+        <h3 className="flex items-center gap-2 text-lg font-bold text-primary">
+          <Home size={20} /> Get an ImanPad for Home (ImanFitness Clock)
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The ImanFitness Clock for your home is included in the{" "}
+          <strong className="text-foreground">FREE tier</strong> — there is no
+          extra app or subscription charge. You pay only for the pad/clock
+          hardware itself.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          To order, or to ask about a home ImanPad, contact us:
+        </p>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <a
+            href="tel:+15169122020"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90"
+          >
+            <Phone size={16} /> Call / text +1 516 912 2020
+          </a>
+          <a
+            href="mailto:dawude627@gmail.com"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-primary/50 px-4 py-3 text-sm font-bold text-primary hover:bg-primary/10"
+          >
+            <Mail size={16} /> dawude627@gmail.com
+          </a>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-primary/40 bg-card p-4">
+        <h3 className="text-lg font-bold text-primary">Setup steps</h3>
+
+        <h4 className="mt-3 flex items-center gap-2 font-bold">
+          <Building2 size={18} className="text-primary" /> Masjid setup — phone first, then laptop
+        </h4>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>
+            <strong className="text-foreground">On your phone:</strong> open
+            ImanFitness, sign in, and set up / claim your masjid with its
+            prayer and iqamah times.
+          </li>
+          <li>
+            <strong className="text-foreground">On a laptop:</strong> open{" "}
+            <a href={SIGNAGE_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">
+              ImanPad Signage
+            </a>{" "}
+            full-screen on the display, look up your masjid, and check the
+            times and announcements show correctly.
+          </li>
+          <li>Pair the pad using the 6-digit code above, then leave the display on the Signage screen.</li>
+        </ol>
+
+        <h4 className="mt-4 flex items-center gap-2 font-bold">
+          <Home size={18} className="text-primary" /> Home setup — all on your phone
+        </h4>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>Open the ImanFitness app on your phone — no laptop needed.</li>
+          <li>
+            Use the <strong className="text-foreground">directory lookup in the ImanFitness app</strong>{" "}
+            to find and select your masjid (or your home location) so the
+            clock shows the right prayer times.
+          </li>
+          <li>Pair your ImanPad / ImanFitness Clock with the 6-digit code above and you are done.</li>
+        </ol>
+
+        <p className="mt-4 text-sm text-muted-foreground">
+          Need help with setup? Call or text support at{" "}
+          <a href="tel:+15169122020" className="font-bold text-primary underline">
+            +1 516 912 2020
+          </a>
+          .
+        </p>
+      </div>
     </section>
   );
 }
