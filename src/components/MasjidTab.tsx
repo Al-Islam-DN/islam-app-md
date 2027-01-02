@@ -384,7 +384,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button onClick={() => setDetail(m)} className="rounded-xl border border-primary/50 py-2.5 text-sm font-semibold text-primary hover:bg-accent">View Masjid</button>
-              <a href="https://imanpad-signage.vercel.app" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold hover:bg-accent"><ExternalLink size={16} /> ImanPad Signage — separate app</a>
+              <span className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-semibold text-muted-foreground">ImanPad — Releasing Soon</span>
             </div>
             {m.events.length > 0 && (
               <ul className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
@@ -553,7 +553,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
                 Create Masjid — Free
               </button>
               <p className="text-center text-[11px] text-muted-foreground">
-                Basic listing is free forever. Logo/colors and timetable are Masjid Pro; donation forms and congregation push are Masjid Plus. ImanPad Signage is now a separate app. Saved on this device; sign in and it is sent to ImanFitness staff for approval.
+                Basic listing is free forever. Logo/colors and timetable are Masjid Pro; donation forms and congregation push are Masjid Plus. ImanPad is releasing soon. Saved on this device; sign in and it is sent to ImanFitness staff for approval.
               </p>
             </div>
           </div>
@@ -617,7 +617,7 @@ export function MasjidTab({ onSetLocal, canAdd = false, tier = "free", onUpgrade
               </div>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 <button onClick={() => { pick(detail); }} className="rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Set as Local Masjid</button>
-                <a href="https://imanpad-signage.vercel.app" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold"><ExternalLink size={18} /> ImanPad Signage — separate app</a>
+                <span className="flex items-center justify-center gap-2 rounded-xl border py-3 font-semibold text-muted-foreground">ImanPad — Releasing Soon</span>
               </div>
             </div>
           </div>

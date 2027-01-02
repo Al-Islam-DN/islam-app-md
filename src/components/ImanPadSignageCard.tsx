@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { Building2, CheckCircle2, ExternalLink, Home, Link2, Mail, MonitorPlay, Phone, Radar } from "lucide-react";
+import { Building2, CheckCircle2, ExternalLink, HeartHandshake, Home, Link2, Mail, MonitorPlay, Phone, Radar, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type PairedPad = { code: string; name: string; pairedAt: string };
@@ -30,7 +30,7 @@ function loadPaired(): PairedPad | null {
  * Display screens themselves stay in the separate Signage app —
  * this card does not open a display inside ImanFitness.
  */
-export function ImanPadSignageCard() {
+function ImanPadSignageCardClosed() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const codeId = `imanpad-pair-code-${uid}`;
   const nameId = `imanpad-pair-name-${uid}`;
@@ -368,6 +368,43 @@ export function ImanPadSignageCard() {
           .
         </p>
       </div>
+    </section>
+  );
+}
+
+/**
+ * ImanPad is closed for now (Dawud, Jan 1 2027): pairing, ordering and
+ * display entry points are hidden. The full pairing card above is kept
+ * (ImanPadSignageCardClosed) so it can be re-enabled at release.
+ * For now users only see "ImanPad — Releasing Soon" and a way to donate.
+ */
+export function ImanPadSignageCard() {
+  const subject = encodeURIComponent("Donate to help release ImanPad");
+  const body = encodeURIComponent(
+    "Assalamu alaikum,\n\nI would like to donate to help release ImanPad for Masjid & Home. Please reply with a secure Square or Stripe payment link.\n\nAmount I am thinking of (optional): \nName (optional): \n\nJazakumullah khairan."
+  );
+  return (
+    <section aria-label="ImanPad releasing soon" className="rounded-2xl border border-primary/40 bg-primary/5 p-5 text-center">
+      <h2 className="flex items-center justify-center gap-2 font-display text-2xl text-primary">
+        <Sparkles size={22} /> ImanPad — Releasing Soon
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        ImanPad, the Athan &amp; Iqamah display pad for Masjid &amp; Home, is
+        releasing soon, in shaa Allah. Pairing and ordering are closed for
+        now while we get it ready.
+      </p>
+      <a
+        href={`mailto:dawude627@gmail.com?subject=${subject}&body=${body}`}
+        className="mx-auto mt-4 flex max-w-md items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90"
+      >
+        <HeartHandshake size={16} /> Donate to help release ImanPad
+      </a>
+      <p className="mx-auto mt-3 max-w-md text-xs text-muted-foreground">
+        For safety there is no payment link inside the app. Email{" "}
+        <strong className="text-foreground">dawude627@gmail.com</strong> and we
+        will reply with a secure Square or Stripe payment link. Only trust a
+        link sent in reply from that exact email — never send card details by email.
+      </p>
     </section>
   );
 }

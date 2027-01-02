@@ -34,7 +34,7 @@ export const PLANS = [
     bestFor: "Growing masjids",
     perks: [
       "Everything in Community Free",
-      "ImanPad Signage is now a separate app",
+      "ImanPad — releasing soon",
       "Custom masjid logo & colors",
       "Multi-screen announcements",
       "Monthly prayer timetable",

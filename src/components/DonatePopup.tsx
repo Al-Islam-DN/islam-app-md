@@ -39,7 +39,7 @@ export function DonatePopup() {
           <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-emerald-500/40 bg-background p-6 shadow-2xl">
             <button type="button" onClick={dismiss} aria-label="Close donate popup" className="absolute right-3 top-3 rounded-full p-2 hover:bg-muted"><X size={18} /></button>
             <h2 className="flex items-center gap-2 pr-8 font-display text-2xl text-primary"><HeartHandshake size={24} /> Help Release ImanPad</h2>
-            <p className="mt-3 text-sm leading-relaxed">Donate so we can release <strong>ImanPad</strong> — Athan &amp; Iqamah display pads <strong>available for Masjid &amp; Home</strong> — and keep ImanFitness free for everyone.</p>
+            <p className="mt-3 text-sm leading-relaxed">Donate so we can release <strong>ImanPad</strong> — Athan &amp; Iqamah display pads for Masjid &amp; Home, <strong>releasing soon</strong> — and keep ImanFitness free for everyone.</p>
             <p className="mt-2 text-sm leading-relaxed">For safety, there is <strong>no payment link inside the app</strong>. Email <strong>dawude627@gmail.com</strong> and we will reply with a secure payment link through <strong>Square or Stripe</strong>.</p>
             <p className="mt-4 text-sm font-bold">Which mail do you use?</p>
             <p className="text-xs text-muted-foreground">Choose one and we will open it with the donation email ready to send to dawude627@gmail.com.</p>

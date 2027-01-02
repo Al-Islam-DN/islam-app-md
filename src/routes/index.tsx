@@ -92,7 +92,7 @@ function Index() {
         setInviteMsg(`Family invite: code ${family.toUpperCase()} is ready in Tracker → Family circle. Sign in, then tap Join.`);
         setTab("tracker");
       } else if (invite === "masjid") {
-        setInviteMsg("Masjid invite: create your masjid free below — iqamah and announcements free. ImanPad Signage is now a separate app.");
+        setInviteMsg("Masjid invite: create your masjid free below — iqamah and announcements free. ImanPad is releasing soon.");
         setTab("masjid");
       } else if (invite === "challenge" || invite === "family") {
         setInviteMsg("Tracker challenge invite: check off today's prayers and start your streak — all free.");

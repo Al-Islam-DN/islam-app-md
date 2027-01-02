@@ -12,7 +12,7 @@ export function DonateCard() {
         <HeartHandshake size={22} /> Donate — Help Make ImanPads for Masjids
       </h2>
       <p className="mt-2 text-sm leading-relaxed">
-        Donations help us make <strong>ImanPads</strong> — Athan & Iqamah display pads available for Masjid & Home — and keep ImanFitness free for everyone.
+        Donations help us make <strong>ImanPads</strong> — Athan & Iqamah display pads for Masjid & Home, releasing soon — and keep ImanFitness free for everyone.
       </p>
       <p className="mt-2 text-sm leading-relaxed">
         For safety, there is <strong>no payment link inside the app</strong>. Email{" "}
