@@ -6,6 +6,7 @@ export type AndroidBridge = {
   showNotification?: (title: string, body: string) => boolean;
   scheduleNotifications?: (json: string) => boolean;
   requestExactAlarm?: () => void;
+  canScheduleExactAlarms?: () => boolean;
 };
 export function androidBridge(): AndroidBridge | null {
   if (typeof window === "undefined") return null;

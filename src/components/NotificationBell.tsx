@@ -23,7 +23,7 @@ export async function enableNotifications(): Promise<string> {
       await showAppNotification("ImanFitness notifications enabled", "Athan and reminder alerts are on for this device.", "imanfitness-enabled");
       return "Notifications enabled on this device.";
     }
-    try { bridge.requestNotificationPermission?.(); } catch { /* ignore */ }
+    try { bridge.requestNotificationPermission?.(); bridge.requestExactAlarm?.(); } catch { /* ignore */ }
     return "Allow notifications in the Android prompt, then tap Enable Notifications again. If no prompt appears: Settings → Apps → ImanFitness → Notifications → Allow.";
   }
   if (!("Notification" in window)) return "This browser does not support notifications.";

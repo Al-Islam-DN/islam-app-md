@@ -255,7 +255,9 @@ function Index() {
   // AlarmManager so they arrive even when the app is fully closed.
   // (Before this, alerts only fired from timers while the app stayed open.)
   useEffect(() => {
-    if (!androidBridge() || !prayerMonth.length) return;
+    if (!androidBridge()) return;
+    // Schedule user alarms even if the prayer-times API failed to load;
+    // previously a failed load meant NOTHING was handed to Android.
     const alerts: ScheduledAlert[] = [];
     const startDay = new Date().getDate() - 1;
     for (let d = startDay; d < Math.min(prayerMonth.length, startDay + 7); d++) {
